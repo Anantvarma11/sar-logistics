@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
@@ -166,3 +166,92 @@ class EffectOut(BaseModel):
     people: int
     gained: dict[str, int]
     lost: dict[str, int]
+
+
+def message_of(shortest: int):
+    """A few sentences. Line breaks are kept, and the page shows them as plain text."""
+
+    def check(value: str) -> str:
+        value = "\n".join(" ".join(line.split()) for line in value.strip().splitlines())
+        if not value.replace("\n", "").isprintable():
+            raise ValueError("This contains characters that can't be saved.")
+        if len(value) < shortest:
+            raise ValueError(f"Write at least {shortest} characters.")
+        return value
+
+    return AfterValidator(check)
+
+
+Reason = Annotated[str, Field(max_length=500), message_of(10)]
+Note = Annotated[str, Field(max_length=500), message_of(1)]
+
+
+class RequestableRole(BaseModel):
+    id: uuid.UUID
+    name: str
+    description: str
+    allows: list[str]
+    blocked_because: str | None
+
+
+class RequestInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role_id: uuid.UUID
+    reason: Reason
+
+
+class Rejection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: Note
+
+
+class Approval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: Annotated[Note | None, BeforeValidator(empty_to_none)] = None
+
+
+class AccessRequestOut(BaseModel):
+    id: uuid.UUID
+    requester_name: str
+    is_mine: bool
+    is_sample: bool
+    kind: Literal["role", "project"]
+    target_name: str
+    reason: str
+    status: Literal["pending", "in_progress", "approved", "rejected"]
+    handled_by: str | None
+    decision_note: str | None
+    created_at: datetime
+    started_at: datetime | None
+    decided_at: datetime | None
+    waits_for_me: bool
+    can_decide: bool
+
+
+class AccessRequestList(BaseModel):
+    sees_all: bool  # otherwise these are only the user's own
+    requests: list[AccessRequestOut]
+
+
+class Profile(BaseModel):
+    username: str
+    display_name: str
+    job_title: str | None
+    contact_email: str | None
+    roles: list[RoleName]
+    is_shared: bool
+    created_at: datetime
+    last_sign_in_at: datetime | None
+    other_sessions: int
+    permissions: list[HeldPermission]
+
+
+class ActivityPage(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    recorded_since: datetime | None  # the first event of all. Nothing earlier was recorded.
+    events: list[EventOut]

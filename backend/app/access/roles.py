@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.access.checks import permissions_of
+from app.access.requests import has_open_request
 from app.access.rules import (
     check_can_give,
     check_shared_account,
@@ -152,6 +153,9 @@ def delete_role(db: Session, actor: User, role_id: uuid.UUID, now: datetime) -> 
         count = len(holders)
         message = f"{count} {'person holds' if count == 1 else 'people hold'} this role."
         raise AppError(409, "role_in_use", f"{message} Give them another role first.")
+    if has_open_request(db, role):
+        message = "Someone has an open request for this role. Decide it first."
+        raise AppError(409, "role_in_use", message)
     record(db, actor, "role.deleted", about(role), now)
     db.delete(role)
     db.commit()

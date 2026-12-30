@@ -105,6 +105,40 @@ class AuditEvent(Base):
     request_id: Mapped[str | None] = mapped_column(Text)
 
 
+class AccessRequest(Base):
+    __tablename__ = "access_requests"
+    __table_args__ = (
+        CheckConstraint("kind in ('role', 'project')", name="ck_access_requests_kind"),
+        CheckConstraint(
+            "status in ('pending', 'in_progress', 'approved', 'rejected')",
+            name="ck_access_requests_status",
+        ),
+        # One open request for each person and target.
+        Index(
+            "uq_access_requests_open",
+            "requester_user_id",
+            text("coalesce(role_id, project_id)"),
+            unique=True,
+            postgresql_where=text("status in ('pending', 'in_progress')"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    requester_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str] = mapped_column(Text)
+    # Empty once a custom role is deleted. The name it had when it was requested stays.
+    role_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"))
+    project_id: Mapped[uuid.UUID | None]
+    target_name: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="pending", default="pending")
+    handled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decision_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    started_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    decided_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
 

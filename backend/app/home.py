@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.access.requests import count_waiting
 from app.analytics.dashboard import build_dashboard
 from app.analytics.schemas import (
     Dashboard,
@@ -44,7 +45,7 @@ class AttentionItem(BaseModel):
     priority: Priority
     kind: Literal[
         "overdue", "held", "negative_margin",
-        "due_today", "no_salesperson", "no_customer", "question",
+        "due_today", "requests", "no_salesperson", "no_customer", "question",
         "corrections",
     ]  # fmt: skip
     count: int
@@ -100,7 +101,7 @@ class Home(BaseModel):
 SECTION_NEEDS = {
     "dataset": {"data.view", "dashboard.view"},
     "kpis": {"dashboard.view"},
-    "attention": {"data.view", "dashboard.view", "crm.view"},
+    "attention": {"data.view", "dashboard.view", "crm.view", "requests.decide"},
     "crm": {"crm.view"},
     "overview": {"dashboard.view"},
     "activity": {"data.view"},
@@ -162,6 +163,7 @@ class HomeBuilder:
             ("high", "held", batch.rows_held if batch else 0),
             ("high", "negative_margin", found.get("negative_margin", 0)),
             ("medium", "due_today", follow_ups.get("today", 0)),
+            ("medium", "requests", count_waiting(self.db, self.user, self.held)),
             ("medium", "no_salesperson", found.get("no_salesperson", 0)),
             ("medium", "no_customer", found.get("no_customer", 0)),
         ]
