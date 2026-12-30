@@ -41,7 +41,7 @@ test('shows nothing private while the session is being checked', () => {
 test('a signed-out visitor signs in and returns to the page they asked for', async () => {
   const user = userEvent.setup()
   const { router } = open('/dashboard?zone=North', (url) =>
-    url.endsWith('/login') ? reply(200, { display_name: 'Test User' }) : signedOut(),
+    url.endsWith('/login') ? reply(200, { display_name: 'Test User', default_batch_id: null }) : signedOut(),
   )
   await user.type(await screen.findByLabelText('Username'), 'tester')
   expect(screen.queryByText('Your session has ended')).toBeNull()
@@ -60,7 +60,7 @@ test('a wrong login shows the message and stays on the page', async () => {
 
 test('an ended session clears cached data and explains why', async () => {
   let valid = true
-  const { client } = open('/dashboard', () => (valid ? reply(200, { display_name: 'Test User' }) : signedOut()))
+  const { client } = open('/dashboard', () => (valid ? reply(200, { display_name: 'Test User', default_batch_id: null }) : signedOut()))
   await screen.findByRole('heading', { name: 'Dashboard' })
   client.setQueryData(['private'], 'figures')
   valid = false

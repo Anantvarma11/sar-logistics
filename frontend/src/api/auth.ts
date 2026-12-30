@@ -3,6 +3,8 @@ import { api } from './client'
 
 export interface SignedInUser {
   display_name: string
+  /** The shared SAR dataset, or null before it is loaded. */
+  default_batch_id: string | null
 }
 
 export const meQuery = queryOptions({

@@ -14,13 +14,14 @@ interface ErrorBody {
 }
 
 /** The session travels in an HttpOnly cookie, so no code here ever touches a token. */
-export async function api<T>(path: string, options: { method?: string; json?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, options: { method?: string; json?: unknown; form?: FormData } = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method: options.method ?? 'GET',
       headers: options.json === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: options.json === undefined ? undefined : JSON.stringify(options.json),
+      // The browser sets the right content type for a form with a file.
+      body: options.form ?? (options.json === undefined ? undefined : JSON.stringify(options.json)),
     })
   } catch {
     throw new ApiError(0, 'offline', "Can't reach the server. Check your connection and try again.")
