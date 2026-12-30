@@ -103,6 +103,7 @@ def prepare_batch(
         file_name=request.file_name,
         file_sha256=hashlib.sha256(request.content).hexdigest(),
         sheet_name=table.sheet_name,
+        headings=table.headings,
         column_mapping=mapping,
         mapping_hash=hash_choices(mapping, table.sheet_name, date_basis),
         date_basis=date_basis,

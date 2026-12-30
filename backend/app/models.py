@@ -98,6 +98,8 @@ class UploadBatch(Base):
     file_name: Mapped[str] = mapped_column(Text)
     file_sha256: Mapped[str] = mapped_column(CHAR(64))
     sheet_name: Mapped[str | None] = mapped_column(Text)
+    # The file's own column order, which JSONB does not keep.
+    headings: Mapped[list[str]] = mapped_column(ARRAY(Text))
     column_mapping: Mapped[dict[str, str]] = mapped_column(JSONB)
     mapping_hash: Mapped[str] = mapped_column(CHAR(64))
     date_basis: Mapped[str] = mapped_column(Text)
