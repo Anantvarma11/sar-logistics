@@ -1,38 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { signIn } from './helpers'
-
-/** The lowest WCAG contrast between text and its background inside an element, painted by the browser itself. */
-function lowestContrast(page: Page, selector: string): Promise<{ ratio: number; text: string }> {
-  return page.evaluate((selector) => {
-    const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
-    // Painting every ancestor's background in order handles see-through colours.
-    const paint = (colours: string[]) => {
-      context.clearRect(0, 0, 1, 1)
-      for (const colour of colours) {
-        context.fillStyle = colour
-        context.fillRect(0, 0, 1, 1)
-      }
-      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
-        const part = value / 255
-        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-    }
-    let lowest = { ratio: 99, text: '' }
-    const root = document.querySelector(selector)!
-    for (const element of [root, ...root.querySelectorAll('*')]) {
-      const text = [...element.childNodes].filter((n) => n.nodeType === 3 && n.textContent?.trim())
-      if (!text.length || !element.checkVisibility()) continue
-      const backgrounds: string[] = []
-      for (let e: Element | null = element; e; e = e.parentElement) backgrounds.unshift(getComputedStyle(e).backgroundColor)
-      const back = paint(backgrounds)
-      const front = paint([...backgrounds, getComputedStyle(element).color])
-      const ratio = (Math.max(back, front) + 0.05) / (Math.min(back, front) + 0.05)
-      if (ratio < lowest.ratio) lowest = { ratio, text: text[0]!.textContent! }
-    }
-    return lowest
-  }, selector)
-}
+import { expect, test } from '@playwright/test'
+import { lowestContrast, signIn } from './helpers'
 
 for (const theme of ['light', 'dark']) {
   for (const [size, width] of [['desktop', 1440], ['phone', 390]] as const) {

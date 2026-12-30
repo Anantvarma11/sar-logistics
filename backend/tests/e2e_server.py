@@ -1,4 +1,6 @@
-"""Starts the API for browser tests on its own new database, with one throwaway account.
+"""Starts the API for browser tests on its own new database, with two throwaway accounts.
+
+The second one, named with "-2" at the end, is for tests whose uploads would disturb another test.
 
 The shared dataset is the fictional workbook, or the file named in E2E_SHARED_FILE.
 
@@ -45,14 +47,15 @@ def main() -> None:
     command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
 
     with Session(get_engine()) as db:
-        db.add(
+        db.add_all(
             User(
-                username=os.environ["E2E_USERNAME"],
+                username=os.environ["E2E_USERNAME"] + suffix,
                 display_name="Test Reviewer",
                 password_hash=hash_password(os.environ["E2E_PASSWORD"]),
                 created_at=utc_now(),
                 password_changed_at=utc_now(),
             )
+            for suffix in ("", "-2")
         )
         db.commit()
         import_file(db, ImportRequest(shared.read_bytes(), shared.name, None), utc_now())
