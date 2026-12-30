@@ -144,7 +144,7 @@ Work on the branch `enterprise`. Nothing is deployed, so every live check is sti
 
 ## E1: new Home
 
-31 December 2026, 04:32 IST.
+31 December 2026, 04:12 IST.
 
 | Check | Result |
 |---|---|
@@ -162,7 +162,7 @@ Work on the branch `enterprise`. Nothing is deployed, so every live check is sti
 
 ## E2: roles, permissions, audit history and passwords
 
-31 December 2026, 05:05 IST.
+31 December 2026, 04:23 IST.
 
 | Check | Result |
 |---|---|

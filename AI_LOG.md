@@ -100,3 +100,13 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **Correction:** the layout was changed so that the whole table fits, and the check now fails if any column is hidden.
 - **Prompt:** "KPIs, zone ranking and exception counts must be visible at 1440 x 900 without scrolling."
 - **Evidence:** the `scrollWidth` check in `frontend/tests/e2e/dashboard.spec.ts`.
+
+### 7. Times in the verification record were written from memory (31 December 2026)
+
+- **What the AI produced:** two gate records that said 04:32 and 05:05. The gates had really passed at about 04:12 and
+  04:23. The results next to them were real, but the times were guesses.
+- **How it was noticed:** the second time looked late, so the AI compared both with the clock and the commit times.
+- **Correction:** both times now match the commits. The mistake stays visible in the history. Later times come from the
+  clock when the record is written.
+- **Prompt:** "Record gates in `docs/VERIFICATION.md` and real AI mistakes in `AI_LOG.md` as they happen."
+- **Evidence:** the commit that adds this entry, compared with the two commits before it.

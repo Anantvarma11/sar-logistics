@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { meQuery } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { useSaveEnquiry, type Enquiry, type EnquiryDetail, type EnquiryForm } from '@/api/enquiries'
 import { Button } from '@/components/ui'
@@ -16,6 +18,7 @@ interface EnquiryFieldsProps {
 /** The browser checks for blanks first. The server checks everything again and has the last word. */
 export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFieldsProps) {
   const [date, setDate] = useState(enquiry?.follow_up_date ?? '')
+  const { data: user } = useQuery(meQuery)
   const save = useSaveEnquiry(enquiry?.id)
   const problems = fieldProblems(save.error)
 
@@ -56,7 +59,9 @@ export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFiel
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="rounded-md border border-line bg-subtle px-3 py-2">
-        Enter test details only. Reviewers share one account, so everyone who signs in can read this.
+        {user?.is_shared
+          ? 'Enter test details only. This account is shared, so everyone who uses it can read this.'
+          : 'Only you can read this enquiry.'}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {text('customer', 'Customer')}
