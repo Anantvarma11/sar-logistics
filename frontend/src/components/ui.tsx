@@ -19,6 +19,12 @@ export function Card({ className = '', ...props }: ComponentProps<'section'>) {
   return <section className={`rounded-lg border border-line bg-card p-4 ${className}`} {...props} />
 }
 
+export function Tag({ look = 'border-line text-muted', ...props }: ComponentProps<'span'> & { look?: string }) {
+  return <span className={`inline-block rounded border px-1.5 text-xs whitespace-nowrap ${look}`} {...props} />
+}
+
+export const SampleTag = () => <Tag>Sample</Tag>
+
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">

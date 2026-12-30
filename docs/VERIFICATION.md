@@ -180,3 +180,21 @@ Work on the branch `enterprise`. Nothing is deployed, so every live check is sti
 - `tests/conftest.py`, `tests/e2e_server.py`: test accounts now have a role. The browser tests' accounts are shared reviewer
   accounts, like the real one.
 - `tests/unit/auth.test.tsx`: the pretend account has the new fields.
+
+## E3: Settings, users and roles
+
+31 December 2026, 04:36 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 333 passed |
+| Frontend unit tests and types | 39 passed, no errors |
+| Browser tests | 40 passed |
+| One account from its first day to its last: password shown once, forced change, new role without signing in again, sign out everywhere, reset, deactivation | Passed, part of the 40 |
+| Settings menu with the keyboard, Back, a refresh, direct links, remembered groups and phone width | Passed, part of the 40 |
+| Text contrast on every settings page and the user panel, light and dark | At least 4.5 to 1 |
+
+The browser tests found one real fault: a job title or email left blank was refused, because a form sends an empty text.
+The server now saves it as "Not set", and a backend test covers it.
+
+**Older tests changed:** none in what they check. `tests/e2e/access.spec.ts` takes one helper from the shared file.

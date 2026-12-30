@@ -41,13 +41,16 @@ export function ProfileMenu() {
       <div
         id="profile"
         popover="auto"
-        className="fixed inset-auto top-14 right-3 m-0 w-64 space-y-3 rounded-lg border border-line bg-card p-4 text-ink shadow-lg lg:top-auto lg:right-auto lg:bottom-16 lg:left-3"
+        className="fixed inset-auto top-14 right-3 m-0 w-72 space-y-3 rounded-lg border border-line bg-card p-4 text-ink shadow-lg lg:top-auto lg:right-auto lg:bottom-16 lg:left-3"
       >
         <p className="font-semibold">{user?.display_name}</p>
         <ThemeSwitch />
-        <UnavailableItem label="My Profile" reason="Not available: reviewers share one account" />
+        <UnavailableItem
+          label="My Profile"
+          reason={user?.is_shared ? 'Not available: several people share this account' : 'Planned'}
+        />
         <UnavailableItem label="Support" reason="Not available: no support desk is connected" />
-        <Link to="/settings#help" className="block hover:underline">
+        <Link to="/settings/help/center" className="block hover:underline">
           Help
         </Link>
         {signOut.isError && (

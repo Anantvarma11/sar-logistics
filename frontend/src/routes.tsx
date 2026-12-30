@@ -1,15 +1,32 @@
-import { Link, type RouteObject } from 'react-router'
+import { Link, Navigate, type RouteObject } from 'react-router'
 import { EmptyState } from '@/components/ui'
 import { Needs } from '@/features/auth/Needs'
 import { RequireUser } from '@/features/auth/RequireUser'
 import { AppLayout } from '@/layout/AppLayout'
+import { SettingsLayout } from '@/layout/SettingsLayout'
+import { settingsLinks } from '@/layout/settingsNavigation'
 import { CrmPage } from '@/pages/CrmPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DataHubPage } from '@/pages/DataHubPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
-import { SettingsPage } from '@/pages/SettingsPage'
+import { AppearancePage } from '@/pages/settings/AppearancePage'
+import { HelpCenterPage } from '@/pages/settings/HelpCenterPage'
+import { PlannedPage } from '@/pages/settings/PlannedPage'
+import { RolesPage } from '@/pages/settings/RolesPage'
+import { UsersPage } from '@/pages/settings/UsersPage'
 import { UploadPage } from '@/pages/UploadPage'
+
+const notFound = {
+  path: '*',
+  element: (
+    <EmptyState title="Page not found">
+      <Link to="/" className="text-accent underline">
+        Go to Home
+      </Link>
+    </EmptyState>
+  ),
+}
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -53,17 +70,22 @@ export const routes: RouteObject[] = [
               </Needs>
             ),
           },
-          { path: 'settings', element: <SettingsPage /> },
           {
-            path: '*',
-            element: (
-              <EmptyState title="Page not found">
-                <Link to="/" className="text-accent underline">
-                  Go to Home
-                </Link>
-              </EmptyState>
-            ),
+            path: 'settings',
+            element: <SettingsLayout />,
+            children: [
+              { index: true, element: <Navigate to="/settings/appearance" replace /> },
+              { path: 'appearance', element: <AppearancePage /> },
+              { path: 'access/users', element: <UsersPage /> },
+              { path: 'access/roles', element: <RolesPage /> },
+              { path: 'help/center', element: <HelpCenterPage /> },
+              ...settingsLinks
+                .filter((link) => link.planned)
+                .map(({ to, label }) => ({ path: to, element: <PlannedPage title={label} /> })),
+              notFound,
+            ],
           },
+          notFound,
         ],
       },
     ],

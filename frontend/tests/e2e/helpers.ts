@@ -12,6 +12,11 @@ export async function signIn(page: Page, path = '/', username = process.env.E2E_
   await page.getByRole('navigation', { name: 'Main' }).waitFor()
 }
 
+/** One of the accounts that belong to one person each, such as "administrator". */
+export const person = (role: string) => `${process.env.E2E_USERNAME}-${role}`
+
+export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
 /** The lowest WCAG contrast between text and its background inside an element, painted by the browser itself. */
 export function lowestContrast(page: Page, selector: string): Promise<{ ratio: number; text: string }> {
   return page.evaluate((selector) => {

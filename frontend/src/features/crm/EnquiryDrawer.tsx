@@ -4,10 +4,10 @@ import { useCan } from '@/api/auth'
 import { enquiryQuery, type EnquiryDetail } from '@/api/enquiries'
 import { Drawer } from '@/components/Drawer'
 import { QueryView } from '@/components/QueryView'
-import { Button, Card } from '@/components/ui'
+import { Button, Card, SampleTag } from '@/components/ui'
 import { formatDate, formatTime } from '@/lib/format'
 import { EnquiryFields } from './EnquiryFields'
-import { FollowUpDate, SampleTag, StageTag, volumeText } from './labels'
+import { FollowUpDate, StageTag, volumeText } from './labels'
 import { StageButtons } from './StageButtons'
 
 export function EnquiryDrawer({ id, today, onClose }: { id: string; today: string; onClose: () => void }) {

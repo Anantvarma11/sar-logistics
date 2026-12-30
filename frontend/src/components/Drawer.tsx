@@ -1,29 +1,38 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { confirmLeaving } from './form'
 import { Button } from './ui'
 
 interface DrawerProps {
   title: ReactNode
   subtitle?: string
   wide?: boolean
+  /** Ask before closing, because something typed would be lost. */
+  hasChanges?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** The browser's own dialog keeps the focus inside, closes on Escape and returns the focus. */
-export function Drawer({ title, subtitle, wide, onClose, children }: DrawerProps) {
+export function Drawer({ title, subtitle, wide, hasChanges, onClose, children }: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
     const element = dialog.current
     if (element && !element.open) element.showModal()
   }, [])
+  const close = () => (!hasChanges || confirmLeaving()) && dialog.current?.close()
   return (
     <dialog
       ref={dialog}
       aria-labelledby={id}
       onClose={(event) => event.target === event.currentTarget && onClose()}
-      onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => event.target === event.currentTarget && close()}
       className={`m-0 ml-auto h-dvh max-h-none w-full overflow-y-auto bg-page text-ink shadow-xl backdrop:bg-black/40 ${wide ? 'max-w-6xl' : 'max-w-xl'}`}
     >
       <div className="min-h-full space-y-4 p-4 lg:p-6">
@@ -34,7 +43,7 @@ export function Drawer({ title, subtitle, wide, onClose, children }: DrawerProps
             </h2>
             {subtitle && <p className="text-muted">{subtitle}</p>}
           </div>
-          <Button aria-label="Close" onClick={() => dialog.current?.close()}>
+          <Button aria-label="Close" onClick={close}>
             <X size={18} aria-hidden />
           </Button>
         </header>

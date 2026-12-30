@@ -26,6 +26,10 @@
   --warn: #8a4b00;
   --bad: #b3261e;
   --chart: #257de0;
+  --row: 0.5rem;
+}
+:root[data-tables='compact'] {
+  --row: 0.125rem;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

@@ -1,7 +1,8 @@
+import { SampleTag } from '@/components/ui'
 import { STAGES, type Enquiry } from '@/api/enquiries'
 import { Table, Td, Th } from '@/components/table'
 import { formatCount } from '@/lib/format'
-import { FollowUpDate, SampleTag, StageTag, volumeText } from './labels'
+import { FollowUpDate, StageTag, volumeText } from './labels'
 import { StageButtons } from './StageButtons'
 
 interface ViewProps {

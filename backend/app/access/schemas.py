@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.access.permissions import PERMISSIONS
 from app.crm.schemas import clean_line
@@ -32,6 +32,9 @@ def empty_to_none(value: Any) -> Any:
 Name = Annotated[str, Field(max_length=80), AfterValidator(clean_line)]
 Text = Annotated[str, Field(max_length=200)]
 Email = Annotated[str, Field(max_length=200), AfterValidator(plain_email)]
+# A form sends an empty text for a box that was left blank.
+OptionalName = Annotated[Name | None, BeforeValidator(empty_to_none)]
+OptionalEmail = Annotated[Email | None, BeforeValidator(empty_to_none)]
 PermissionKey = Annotated[str, AfterValidator(known_permission)]
 
 
@@ -93,7 +96,7 @@ class NewUser(BaseModel):
 
     display_name: Name
     username: Annotated[str, Field(min_length=1, max_length=64)]
-    job_title: Annotated[Name | None, Field(default=None)]
+    job_title: OptionalName = None
     role_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=50)]
 
 
@@ -101,8 +104,8 @@ class UserChanges(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     display_name: Name
-    job_title: Name | None = None
-    contact_email: Email | None = None
+    job_title: OptionalName = None
+    contact_email: OptionalEmail = None
 
 
 class TemporaryPassword(BaseModel):

@@ -1,7 +1,8 @@
+import { SampleTag } from '@/components/ui'
 import { Link } from 'react-router'
 import { STAGES, type CrmCounts, type Stage } from '@/api/enquiries'
 import type { CrmSnapshot, Home } from '@/api/home'
-import { FollowUpDate, SampleTag, StageTag } from '@/features/crm/labels'
+import { FollowUpDate, StageTag } from '@/features/crm/labels'
 import { formatCount, plural } from '@/lib/format'
 import { HomeCard } from './HomeCard'
 

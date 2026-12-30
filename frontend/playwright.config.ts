@@ -9,7 +9,7 @@ const origin = 'http://localhost:5174'
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL: origin, viewport: { width: 1440, height: 900 } },
+  use: { baseURL: origin, viewport: { width: 1440, height: 900 }, actionTimeout: 10_000 },
   webServer: [
     {
       command: 'uv run python -m tests.e2e_server',

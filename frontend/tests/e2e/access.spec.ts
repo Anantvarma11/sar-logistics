@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { signIn } from './helpers'
-
-const person = (role: string) => `${process.env.E2E_USERNAME}-${role}`
+import { person, signIn } from './helpers'
 
 test('a salesperson sees their own pages, and the Data Hub explains why it is closed', async ({ page }) => {
   await signIn(page, '/', person('salesperson'))

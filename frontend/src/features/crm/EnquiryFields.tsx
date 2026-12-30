@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { meQuery } from '@/api/auth'
-import { ApiError } from '@/api/client'
 import { useSaveEnquiry, type Enquiry, type EnquiryDetail, type EnquiryForm } from '@/api/enquiries'
+import { Field, fieldProblems, FormError, inputLook, TextField } from '@/components/form'
 import { Button } from '@/components/ui'
-
-const input = 'h-10 w-full rounded-md border border-field bg-card px-3'
 
 interface EnquiryFieldsProps {
   /** Today in India, from the server. */
@@ -29,23 +27,19 @@ export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFiel
   }
 
   const text = (name: keyof EnquiryForm, label: string, more: Record<string, unknown> = {}) => (
-    <Field name={name} label={label} problem={problems[name]}>
-      <input
-        id={name}
-        name={name}
-        required
-        maxLength={120}
-        autoComplete="off"
-        defaultValue={enquiry?.[name]}
-        aria-describedby={problems[name] && `${name}-problem`}
-        className={input}
-        {...more}
-      />
-    </Field>
+    <TextField
+      name={name}
+      label={label}
+      problem={problems[name]}
+      required
+      maxLength={120}
+      defaultValue={enquiry?.[name]}
+      {...more}
+    />
   )
   const choice = (name: 'mode' | 'volume_unit', label: string, options: string[]) => (
     <Field name={name} label={label} problem={problems[name]}>
-      <select id={name} name={name} required defaultValue={enquiry?.[name] ?? ''} className={input}>
+      <select id={name} name={name} required defaultValue={enquiry?.[name] ?? ''} className={inputLook}>
         <option value="" disabled>
           Choose
         </option>
@@ -87,7 +81,7 @@ export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFiel
             max="9999-12-31"
             value={date}
             onChange={(event) => setDate(event.target.value)}
-            className={input}
+            className={inputLook}
           />
         </Field>
       </div>
@@ -96,11 +90,7 @@ export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFiel
           This date is in the past, so the enquiry will be listed as overdue.
         </p>
       )}
-      {save.isError && (
-        <p role="alert" className="font-medium text-bad">
-          {save.error.message}
-        </p>
-      )}
+      <FormError error={save.error} />
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={save.isPending}>
@@ -108,36 +98,5 @@ export function EnquiryFields({ today, enquiry, onSaved, onCancel }: EnquiryFiel
         </Button>
       </div>
     </form>
-  )
-}
-
-function fieldProblems(error: Error | null): Partial<Record<string, string>> {
-  const fields = error instanceof ApiError ? error.details.fields : undefined
-  if (!Array.isArray(fields)) return {}
-  return Object.fromEntries(
-    fields.map(({ field, reason }: { field: string; reason: string }) => [field, reason.replace(/^Value error, /, '')]),
-  )
-}
-
-interface FieldProps {
-  name: string
-  label: string
-  problem?: string
-  children: ReactNode
-}
-
-function Field({ name, label, problem, children }: FieldProps) {
-  return (
-    <div>
-      <label htmlFor={name} className="mb-1 block font-medium">
-        {label}
-      </label>
-      {children}
-      {problem && (
-        <p id={`${name}-problem`} className="mt-1 text-xs text-bad">
-          {problem}
-        </p>
-      )}
-    </div>
   )
 }

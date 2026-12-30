@@ -88,6 +88,20 @@ def test_edit_and_who_sees_the_email(
     assert "person@example.com" not in viewer.get("/api/access/users").text
 
 
+def test_boxes_left_blank_are_saved_as_not_set(
+    client: TestClient, db: Session, admin: Account
+) -> None:
+    made = new_user(client, db, job_title="")
+    assert made.status_code == 201
+    url = f"/api/access/users/{made.json()['user_id']}"
+    blank = {"display_name": "New Person", "job_title": " ", "contact_email": ""}
+    saved = client.patch(url, json=blank).json()
+    assert (saved["job_title"], saved["contact_email"]) == (None, None)
+    # Both belong to one moment, so neither comes first. Saving nothing new adds no event.
+    actions = {event["action"] for event in saved["events"]}
+    assert actions == {"user.created", "user.roles_changed"}
+
+
 def test_roles_apply_at_once_and_say_where_each_permission_comes_from(
     client: TestClient, db: Session, admin: Account, make_account
 ) -> None:
