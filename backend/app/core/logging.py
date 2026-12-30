@@ -3,9 +3,12 @@
 import json
 import logging
 import sys
+from contextvars import ContextVar
 from typing import Any
 
 logger = logging.getLogger("sar")
+# Set for each request, so that an audit event can be matched to its log line.
+current_request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
 def configure_logging() -> None:

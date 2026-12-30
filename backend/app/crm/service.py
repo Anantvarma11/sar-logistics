@@ -8,6 +8,7 @@ from datetime import date, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.audit import record
 from app.core.clock import india_date
 from app.core.errors import AppError
 from app.crm.schemas import (
@@ -106,8 +107,14 @@ def add_enquiry(db: Session, user: User, form: EnquiryInput, now: datetime) -> E
     db.add(enquiry)
     db.flush()
     record_event(db, user, enquiry.id, None, "New", now)
+    record(db, user, "enquiry.created", about(enquiry.id), now)
     db.commit()
     return get_enquiry(db, user, enquiry.id, now)
+
+
+def about(enquiry_id: uuid.UUID) -> tuple[str, uuid.UUID, str]:
+    """The audit history is read by people who can't open this, so it doesn't name the customer."""
+    return ("enquiry", enquiry_id, "Enquiry")
 
 
 def record_event(
@@ -167,5 +174,6 @@ def move_enquiry(
         message = f"This enquiry has already been moved to {enquiry.stage}. Nothing was changed."
         raise AppError(409, "stage_changed", message, {"stage": enquiry.stage})
     record_event(db, user, enquiry_id, old, new, now)
+    record(db, user, "enquiry.moved", about(enquiry_id), now, {"from": old, "to": new})
     db.commit()
     return get_enquiry(db, user, enquiry_id, now)

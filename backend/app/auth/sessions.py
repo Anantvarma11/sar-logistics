@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import AuthSession, User
@@ -49,9 +49,22 @@ def find_valid_session(db: Session, token: str, now: datetime) -> AuthSession | 
     return session
 
 
-def revoke_user_sessions(db: Session, user: User, now: datetime) -> None:
-    db.execute(
-        update(AuthSession)
-        .where(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))
-        .values(revoked_at=now)
+def is_live(now: datetime):
+    """The same limits as find_valid_session, for queries about many sessions."""
+    return (
+        AuthSession.revoked_at.is_(None)
+        & (AuthSession.expires_at > now)
+        & (AuthSession.last_seen_at > now - IDLE_LIMIT)
     )
+
+
+def revoke_user_sessions(
+    db: Session, user: User, now: datetime, keep: AuthSession | None = None
+) -> int:
+    """Returns how many of the ended sessions were still usable."""
+    ending = AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None)
+    if keep:
+        ending = (*ending, AuthSession.id != keep.id)
+    live = db.scalar(select(func.count()).select_from(AuthSession).where(*ending, is_live(now)))
+    db.execute(update(AuthSession).where(*ending).values(revoked_at=now))
+    return live or 0

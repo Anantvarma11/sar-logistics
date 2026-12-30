@@ -14,6 +14,7 @@ from datetime import datetime
 from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session
 
+from app.audit import record
 from app.core.errors import AppError
 from app.core.logging import log_event
 from app.ingestion.mapping import (
@@ -25,7 +26,7 @@ from app.ingestion.mapping import (
     suggest_mapping,
 )
 from app.ingestion.read import Table, read_table
-from app.models import DataIssue, RawRecord, Shipment, UploadBatch
+from app.models import DataIssue, RawRecord, Shipment, UploadBatch, User
 from app.normalization.jobs import CleanFile, normalize
 from app.validation.checks import run_checks
 
@@ -77,14 +78,25 @@ def import_file(db: Session, request: ImportRequest, now: datetime) -> ImportRes
     failed = copy_as_failed(batch)
     try:
         process(db, batch, table, default_currency, now)
+        record_upload(db, batch, now)
         db.commit()
     except Exception:
         db.rollback()
         db.add(failed)
+        db.flush()
+        record_upload(db, failed, now)
         db.commit()
         log_event("pipeline_failed", batch_id=batch_id)
         raise
     return ImportResult(batch, reused=False)
+
+
+def record_upload(db: Session, batch: UploadBatch, now: datetime) -> None:
+    owner = db.get(User, batch.owner_user_id) if batch.owner_user_id else None
+    # Only the owner may see an upload, so the history doesn't give its file name.
+    label = "File upload" if owner else "Shared dataset"
+    details = {"status": batch.status, "rows": batch.rows_received}
+    record(db, owner, "data.uploaded", ("dataset", batch.id, label), now, details)
 
 
 def prepare_batch(

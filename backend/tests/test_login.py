@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app import cli
+from app.access.permissions import BUILT_IN_ROLES
 from app.auth.sessions import hash_token
 from app.core.database import Base
 from app.core.settings import get_settings
@@ -33,11 +34,17 @@ def production(db: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
 def test_sign_in_and_out(client: TestClient, account: Account) -> None:
     response = try_login(client, "  TESTER ", account.password)
     assert response.status_code == 200
-    assert response.json() == {"display_name": "Test User", "default_batch_id": None}
-    assert client.get("/api/auth/me").json() == {
+    me = response.json()
+    assert [role["name"] for role in me.pop("roles")] == ["Reviewer"]
+    assert set(me.pop("permissions")) == BUILT_IN_ROLES["reviewer"].permissions
+    assert me == {
+        "username": "tester",
         "display_name": "Test User",
+        "is_shared": False,
+        "must_change_password": False,
         "default_batch_id": None,
     }
+    assert client.get("/api/auth/me").json() == response.json()
 
     old_token = client.cookies[COOKIE]
     assert client.post("/api/auth/logout").status_code == 204
@@ -194,7 +201,7 @@ def test_create_user_command(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     create = ["create-user", "--username", "Reviewer"]
-    answer_prompts(monkeypatch, "fifteen-letters")
+    answer_prompts(monkeypatch, "seven77")
     assert cli.main(create) == 1
     answer_prompts(monkeypatch, "sixteen-letters!", "sixteen-letters?")
     assert cli.main(create) == 1

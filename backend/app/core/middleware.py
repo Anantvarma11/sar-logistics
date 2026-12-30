@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 
 from app.core.errors import error_response
-from app.core.logging import log_event
+from app.core.logging import current_request_id, log_event
 from app.core.settings import get_settings
 
 READ_ONLY_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -30,6 +30,7 @@ def register_middleware(app: FastAPI) -> None:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         request.state.request_id = request_id = str(uuid.uuid4())
+        current_request_id.set(request_id)
         started = time.perf_counter()
         if has_foreign_origin(request):
             response: Response = error_response(

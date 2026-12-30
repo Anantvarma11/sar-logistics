@@ -7,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.audit import record
 from app.core.clock import india_date
 from app.crm.service import record_event
 from app.models import Enquiry, User
@@ -55,5 +56,8 @@ def add_samples(db: Session, user: User, now: datetime) -> int:
         added += 1
         for step, (old, new) in enumerate(zip((None, *stages), stages, strict=False)):
             record_event(db, user, sample_id, old, new, now + timedelta(microseconds=step))
+    if added:
+        target = ("enquiry", None, "Sample enquiries")
+        record(db, user, "enquiry.samples_added", target, now, {"count": added})
     db.commit()
     return added

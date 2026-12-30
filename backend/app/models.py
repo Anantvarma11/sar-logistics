@@ -41,6 +41,68 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(server_default=true(), default=True)
     created_at: Mapped[datetime] = mapped_column(Timestamp)
     password_changed_at: Mapped[datetime] = mapped_column(Timestamp)
+    job_title: Mapped[str | None] = mapped_column(Text)
+    contact_email: Mapped[str | None] = mapped_column(Text)  # typed in, never verified or used
+    # Several people use a shared account, so it can never hold an administrative permission.
+    is_shared: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    # A sample user is fictional and can never sign in.
+    is_sample: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    must_change_password: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class Role(Base):
+    """A named set of permissions. The built-in ones are created by a migration and never change."""
+
+    __tablename__ = "roles"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    key: Mapped[str] = mapped_column(Text, unique=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    description: Mapped[str] = mapped_column(Text)
+    is_system: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission_key: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id"), primary_key=True)
+    # Empty when the role was given from the command line or by a migration.
+    granted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    granted_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class AuditEvent(Base):
+    """Something that happened. A database trigger refuses to change or delete these rows."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_events_time", text("occurred_at desc")),
+        Index("ix_audit_events_actor", "actor_user_id", text("occurred_at desc")),
+        Index("ix_audit_events_target", "target_type", "target_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    occurred_at: Mapped[datetime] = mapped_column(Timestamp)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_label: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    target_type: Mapped[str] = mapped_column(Text)
+    target_id: Mapped[uuid.UUID | None]
+    target_label: Mapped[str] = mapped_column(Text)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    request_id: Mapped[str | None] = mapped_column(Text)
 
 
 class AuthSession(Base):

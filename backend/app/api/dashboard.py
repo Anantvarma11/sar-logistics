@@ -4,13 +4,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from app.access.checks import require_permission
 from app.analytics.dashboard import build_dashboard, list_shipments
 from app.analytics.schemas import Dashboard, DashboardQuery, ShipmentPage, ShipmentQuery
 from app.auth.dependencies import CurrentUser
 from app.core.database import Db
 from app.reporting.batches import get_results
 
-router = APIRouter()
+router = APIRouter(dependencies=[require_permission("dashboard.view")])
 
 
 @router.get("/dashboard")

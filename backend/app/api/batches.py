@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from pydantic import Json
 
+from app.access.checks import require_permission
 from app.auth.dependencies import CurrentUser
 from app.core.clock import Now
 from app.core.database import Db
@@ -30,6 +31,10 @@ from app.reporting.schemas import (
 from app.validation.rules import RULES
 
 router = APIRouter(prefix="/batches")
+# The Dashboard also needs to know which dataset it shows.
+view_data = require_permission("data.view")
+view_summary = require_permission("data.view", "dashboard.view")
+upload_data = require_permission("data.upload")
 
 
 def read_upload(file: UploadFile) -> tuple[bytes, str]:
@@ -38,7 +43,7 @@ def read_upload(file: UploadFile) -> tuple[bytes, str]:
     return file.file.read(MAX_BYTES + 1), name
 
 
-@router.post("/preview")
+@router.post("/preview", dependencies=[upload_data])
 def preview(
     user: CurrentUser,
     db: Db,
@@ -49,7 +54,7 @@ def preview(
     return preview_file(db, user, content, name, sheet)
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[upload_data])
 def create_batch(
     user: CurrentUser,
     db: Db,
@@ -70,22 +75,22 @@ def create_batch(
     return ImportResponse(batch=summarize(result.batch), reused=result.reused)
 
 
-@router.get("")
+@router.get("", dependencies=[view_summary])
 def batches(user: CurrentUser, db: Db) -> BatchList:
     return BatchList(batches=[summarize(batch) for batch in list_batches(db, user)])
 
 
-@router.get("/{batch_id}")
+@router.get("/{batch_id}", dependencies=[view_summary])
 def batch_summary(batch_id: uuid.UUID, user: CurrentUser, db: Db) -> BatchSummary:
     return summarize(get_batch(db, user, batch_id))
 
 
-@router.get("/{batch_id}/quality")
+@router.get("/{batch_id}/quality", dependencies=[view_data])
 def quality(batch_id: uuid.UUID, user: CurrentUser, db: Db) -> QualityReport:
     return build_report(db, get_results(db, user, batch_id))
 
 
-@router.get("/{batch_id}/records")
+@router.get("/{batch_id}/records", dependencies=[view_data])
 def records(
     batch_id: uuid.UUID,
     user: CurrentUser,
@@ -104,12 +109,12 @@ def records(
     return load_records(db, get_results(db, user, batch_id), query)
 
 
-@router.get("/{batch_id}/corrections")
+@router.get("/{batch_id}/corrections", dependencies=[view_data])
 def corrections(batch_id: uuid.UUID, user: CurrentUser, db: Db) -> CorrectionList:
     return load_corrections(db, get_results(db, user, batch_id))
 
 
-@router.get("/{batch_id}/corrections.csv", response_class=Response)
+@router.get("/{batch_id}/corrections.csv", response_class=Response, dependencies=[view_data])
 def corrections_download(batch_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
     content = corrections_csv(load_corrections(db, get_results(db, user, batch_id)))
     return Response(

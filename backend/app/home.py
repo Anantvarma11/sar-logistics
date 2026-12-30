@@ -4,7 +4,7 @@ Nothing is calculated a second time here, so a figure on Home can't differ from 
 section reports its own status, so one that fails doesn't take the others with it.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from functools import cached_property
 from typing import Literal
@@ -86,19 +86,32 @@ class Section[T](BaseModel):
 
 
 class Home(BaseModel):
-    dataset: Section[BatchSummary]
-    kpis: Section[KpiSummary]
-    attention: Section[Attention]
-    crm: Section[CrmSnapshot]
-    overview: Section[Overview]
-    activity: Section[list[BatchSummary]]
+    """A section is None when the user has no permission for what it shows."""
+
+    dataset: Section[BatchSummary] | None
+    kpis: Section[KpiSummary] | None
+    attention: Section[Attention] | None
+    crm: Section[CrmSnapshot] | None
+    overview: Section[Overview] | None
+    activity: Section[list[BatchSummary]] | None
+
+
+# Any one of these is enough to see the section.
+SECTION_NEEDS = {
+    "dataset": {"data.view", "dashboard.view"},
+    "kpis": {"dashboard.view"},
+    "attention": {"data.view", "dashboard.view", "crm.view"},
+    "crm": {"crm.view"},
+    "overview": {"dashboard.view"},
+    "activity": {"data.view"},
+}
 
 
 class HomeBuilder:
     """Loads each source once, however many sections use it."""
 
-    def __init__(self, db: Session, user: User, now: datetime) -> None:
-        self.db, self.user, self.now = db, user, now
+    def __init__(self, db: Session, user: User, held: Collection[str], now: datetime) -> None:
+        self.db, self.user, self.held, self.now = db, user, held, now
 
     @cached_property
     def batch(self) -> UploadBatch | None:
@@ -129,20 +142,26 @@ class HomeBuilder:
         )
 
     def attention(self) -> Attention:
-        """The fixed priorities. A line with nothing in it is left out."""
-        follow_ups = self.enquiries.counts.follow_ups
-        exceptions = self.dashboard.exceptions if self.dashboard else []
+        """The fixed priorities. A line with nothing in it is left out.
+
+        So is a line that leads to a page the user can't open.
+        """
+        follow_ups = self.enquiries.counts.follow_ups if "crm.view" in self.held else {}
+        exceptions = (
+            self.dashboard.exceptions if self.dashboard and "dashboard.view" in self.held else []
+        )
+        batch = self.batch if "data.view" in self.held else None
         found = {item.key: item.count or 0 for item in exceptions}
         questions, corrections = [], 0
-        if self.batch:
-            issues = group_issues(self.db, self.batch)
-            questions = [q for q in open_questions(self.db, self.batch, issues) if q.rule_code]
-            corrections = load_corrections(self.db, self.batch).count
+        if batch:
+            issues = group_issues(self.db, batch)
+            questions = [q for q in open_questions(self.db, batch, issues) if q.rule_code]
+            corrections = load_corrections(self.db, batch).count
         lines: list[tuple[Priority, str, int]] = [
-            ("high", "overdue", follow_ups["overdue"]),
-            ("high", "held", self.batch.rows_held if self.batch else 0),
+            ("high", "overdue", follow_ups.get("overdue", 0)),
+            ("high", "held", batch.rows_held if batch else 0),
             ("high", "negative_margin", found.get("negative_margin", 0)),
-            ("medium", "due_today", follow_ups["today"]),
+            ("medium", "due_today", follow_ups.get("today", 0)),
             ("medium", "no_salesperson", found.get("no_salesperson", 0)),
             ("medium", "no_customer", found.get("no_customer", 0)),
         ]
@@ -179,10 +198,12 @@ class HomeBuilder:
         return [summarize(b) for b in list_batches(self.db, self.user)[:RECENT_BATCHES]]
 
 
-def build_home(db: Session, user: User, now: datetime) -> Home:
-    builder = HomeBuilder(db, user, now)
+def build_home(db: Session, user: User, held: Collection[str], now: datetime) -> Home:
+    builder = HomeBuilder(db, user, held, now)
 
-    def section(name: str, build: Callable[[], object]) -> dict[str, object]:
+    def section(name: str, build: Callable[[], object]) -> dict[str, object] | None:
+        if SECTION_NEEDS[name].isdisjoint(held):
+            return None
         try:
             data = build()
         except Exception as exc:
