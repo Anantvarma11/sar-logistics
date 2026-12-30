@@ -1,0 +1,86 @@
+"""Which datasets a user may see, and a summary of each."""
+
+import uuid
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError
+from app.ingestion.mapping import FIELD_BY_NAME, FIELDS
+from app.models import UploadBatch, User
+from app.reporting.schemas import BatchSummary, NamedField
+
+
+def visible_to(user: User):
+    """The shared dataset and the user's own uploads. Every batch query starts here."""
+    return select(UploadBatch).where(
+        or_(UploadBatch.owner_user_id.is_(None), UploadBatch.owner_user_id == user.id)
+    )
+
+
+def list_batches(db: Session, user: User) -> list[UploadBatch]:
+    return list(db.scalars(visible_to(user).order_by(UploadBatch.created_at.desc())))
+
+
+def get_batch(db: Session, user: User, batch_id: uuid.UUID) -> UploadBatch:
+    batch = db.scalar(visible_to(user).where(UploadBatch.id == batch_id))
+    if batch is None:
+        raise AppError(404, "batch_not_found", "This dataset doesn't exist.")
+    return batch
+
+
+def get_results(db: Session, user: User, batch_id: uuid.UUID) -> UploadBatch:
+    """A batch whose processing finished, so its rows can be shown."""
+    batch = get_batch(db, user, batch_id)
+    if batch.status != "completed":
+        raise AppError(404, "no_results", "This upload wasn't processed, so it has no results.")
+    return batch
+
+
+def default_batch_id(db: Session) -> uuid.UUID | None:
+    """The newest shared dataset. A user's own upload never becomes the default."""
+    return db.scalar(
+        select(UploadBatch.id)
+        .where(UploadBatch.owner_user_id.is_(None), UploadBatch.status == "completed")
+        .order_by(UploadBatch.created_at.desc())
+        .limit(1)
+    )
+
+
+def percent(part: int, whole: int, places: str) -> float | None:
+    """Rounded half up. None when there is nothing to divide by."""
+    if whole == 0:
+        return None
+    return float((Decimal(part) * 100 / Decimal(whole)).quantize(Decimal(places), ROUND_HALF_UP))
+
+
+def named(fields) -> list[NamedField]:
+    return [NamedField(name=name, label=FIELD_BY_NAME[name].label) for name in fields]
+
+
+def summarize(batch: UploadBatch) -> BatchSummary:
+    missing = [f.name for f in FIELDS if not f.required and f.name not in batch.available_fields]
+    score = None
+    if batch.status == "completed":
+        score = percent(batch.rows_arrived_clean, batch.rows_received, "0.1")
+    used = set(batch.column_mapping.values())
+    return BatchSummary(
+        id=batch.id,
+        file_name=batch.file_name,
+        sheet_name=batch.sheet_name,
+        is_shared=batch.owner_user_id is None,
+        status=batch.status,
+        error_message=batch.error_message,
+        date_basis=batch.date_basis,
+        created_at=batch.created_at,
+        processed_at=batch.completed_at,
+        rows_received=batch.rows_received,
+        rows_accepted=batch.rows_accepted,
+        rows_excluded=batch.rows_excluded,
+        rows_held=batch.rows_held,
+        rows_arrived_clean=batch.rows_arrived_clean,
+        quality_score_pct=score,
+        unavailable_fields=named(missing),
+        unmapped_columns=[heading for heading in batch.headings if heading not in used],
+    )

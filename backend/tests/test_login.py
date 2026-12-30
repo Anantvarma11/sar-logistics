@@ -33,8 +33,11 @@ def production(db: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
 def test_sign_in_and_out(client: TestClient, account: Account) -> None:
     response = try_login(client, "  TESTER ", account.password)
     assert response.status_code == 200
-    assert response.json() == {"display_name": "Test User"}
-    assert client.get("/api/auth/me").json() == {"display_name": "Test User"}
+    assert response.json() == {"display_name": "Test User", "default_batch_id": None}
+    assert client.get("/api/auth/me").json() == {
+        "display_name": "Test User",
+        "default_batch_id": None,
+    }
 
     old_token = client.cookies[COOKIE]
     assert client.post("/api/auth/logout").status_code == 204

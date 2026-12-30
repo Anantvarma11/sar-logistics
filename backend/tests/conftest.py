@@ -131,3 +131,9 @@ def make_account(db: Session) -> Callable[..., Account]:
 @pytest.fixture
 def account(make_account: Callable[..., Account]) -> Account:
     return make_account()
+
+
+@pytest.fixture
+def signed_in(client: TestClient, account: Account) -> TestClient:
+    account.sign_in(client)
+    return client
