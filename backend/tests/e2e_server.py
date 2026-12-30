@@ -1,6 +1,6 @@
-"""Starts the API for browser tests on its own new database, with two throwaway accounts.
+"""Starts the API for browser tests on its own new database, with throwaway accounts.
 
-The second one, named with "-2" at the end, is for tests whose uploads would disturb another test.
+The extra ones, such as "name-2", are for tests that save something and would disturb each other.
 
 The shared dataset is the fictional workbook, or the file named in E2E_SHARED_FILE.
 
@@ -55,7 +55,7 @@ def main() -> None:
                 created_at=utc_now(),
                 password_changed_at=utc_now(),
             )
-            for suffix in ("", "-2")
+            for suffix in ("", *(f"-{number}" for number in range(2, 10)))
         )
         db.commit()
         import_file(db, ImportRequest(shared.read_bytes(), shared.name, None), utc_now())
