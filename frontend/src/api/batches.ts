@@ -28,6 +28,8 @@ export interface BatchSummary {
   quality_score_pct: number | null
   currency_source: 'column' | 'headings' | 'confirmed'
   unavailable_fields: NamedField[]
+  /** In the file, but only as part of another column. */
+  combined_fields: (NamedField & { column: string })[]
   unmapped_columns: string[]
 }
 

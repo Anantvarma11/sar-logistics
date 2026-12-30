@@ -12,6 +12,10 @@ class NamedField(BaseModel):
     label: str
 
 
+class CombinedField(NamedField):
+    column: str  # the file's own heading for the column that holds it
+
+
 class BatchSummary(BaseModel):
     id: uuid.UUID
     file_name: str
@@ -30,6 +34,7 @@ class BatchSummary(BaseModel):
     quality_score_pct: float | None
     currency_source: Literal["column", "headings", "confirmed"]  # how it is known to be INR
     unavailable_fields: list[NamedField]  # optional fields this file does not have
+    combined_fields: list[CombinedField]  # in the file, but only as part of another column
     unmapped_columns: list[str]
 
 

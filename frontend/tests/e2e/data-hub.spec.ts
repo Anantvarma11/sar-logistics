@@ -17,6 +17,8 @@ test('the report shows the bridge, every issue and what was left out', async ({ 
   }
   await expect(page.getByText('No job is on hold in this file.')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: /^Branch/ })).toContainText('Unavailable')
+  for (const port of [/^Origin/, /^Destination/])
+    await expect(page.getByRole('listitem').filter({ hasText: port })).toContainText('Combined in Tradelane')
 
   await page.getByRole('link', { name: 'Issues', exact: true }).click()
   for (const [rule, count] of Object.entries(expected.issues as Record<string, number>)) {

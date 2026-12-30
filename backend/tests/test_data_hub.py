@@ -296,6 +296,26 @@ def test_upload_then_repeat_then_change_the_mapping(signed_in: TestClient, db: S
     assert "branch" in raw["rows"][0]["cells"]
 
 
+@pytest.mark.parametrize(
+    ("columns", "combined", "missing"),
+    [
+        ({"trade_lane": "origin"}, ["origin", "destination"], []),
+        ({"origin": "origin", "destination": "destination"}, [], []),
+        ({}, [], ["trade_lane", "origin", "destination"]),
+    ],
+    ids=["one combined column", "two columns", "neither"],
+)
+def test_ports_inside_a_trade_lane_column_are_combined_not_unavailable(
+    signed_in: TestClient, columns: dict, combined: list, missing: list
+) -> None:
+    ports = {"trade_lane", "origin", "destination"}
+    mapping = {field: column for field, column in CSV_MAPPING.items() if field not in ports}
+    batch = upload(signed_in, mapping=mapping | columns).json()["batch"]
+    assert [field["name"] for field in batch["combined_fields"]] == combined
+    assert all(field["column"] == "origin" for field in batch["combined_fields"])
+    assert [f["name"] for f in batch["unavailable_fields"] if f["name"] in ports] == missing
+
+
 def test_the_last_confirmed_mapping_is_suggested_to_that_user_only(
     signed_in: TestClient, make_account
 ) -> None:

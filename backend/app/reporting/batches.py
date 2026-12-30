@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.ingestion.mapping import FIELD_BY_NAME, FIELDS, heading_currency
 from app.models import UploadBatch, User
-from app.reporting.schemas import BatchSummary, NamedField
+from app.reporting.schemas import BatchSummary, CombinedField, NamedField
 
 
 def visible_to(user: User):
@@ -66,14 +66,25 @@ def currency_source(mapping: dict[str, str]) -> str:
     return "headings" if heading_currency(mapping) else "confirmed"
 
 
+def combined_fields(mapping: dict[str, str]) -> list[CombinedField]:
+    """One trade lane column holds both ports. It stays whole, as some codes are in doubt."""
+    ports = ("origin", "destination")
+    if "trade_lane" not in mapping:
+        return []
+    column = mapping["trade_lane"]
+    return [
+        CombinedField(name=name, label=FIELD_BY_NAME[name].label, column=column)
+        for name in ports
+        if name not in mapping
+    ]
+
+
 def summarize(batch: UploadBatch) -> BatchSummary:
     source = currency_source(batch.column_mapping)
-    missing = [
-        f.name
-        for f in FIELDS
-        # The currency is known without a column of its own, so it is not unavailable.
-        if not f.required and f.name not in batch.available_fields and f.name != "currency"
-    ]
+    combined = combined_fields(batch.column_mapping)
+    # The currency is known without a column of its own, so it is not unavailable either.
+    known = {"currency", *batch.available_fields, *(field.name for field in combined)}
+    missing = [f.name for f in FIELDS if not f.required and f.name not in known]
     score = None
     if batch.status == "completed":
         score = percent(batch.rows_arrived_clean, batch.rows_received, "0.1")
@@ -96,5 +107,6 @@ def summarize(batch: UploadBatch) -> BatchSummary:
         quality_score_pct=score,
         currency_source=source,
         unavailable_fields=named(missing),
+        combined_fields=combined,
         unmapped_columns=[heading for heading in batch.headings if heading not in used],
     )

@@ -149,18 +149,22 @@ const CURRENCY_SOURCE = {
 }
 
 function MissingColumns({ report }: { report: QualityReport }) {
-  const { unavailable_fields: missing, unmapped_columns: unused } = report.batch
+  const { unavailable_fields: missing, combined_fields: combined, unmapped_columns: unused } = report.batch
+  const notes = [
+    ...combined.map((field) => ({ ...field, note: `Combined in ${field.column}` })),
+    ...missing.map((field) => ({ ...field, note: 'Unavailable' })),
+  ]
   return (
     <Card>
       <h2 className="mb-2 font-semibold">Columns</h2>
       <p className="mb-2">Currency: {CURRENCY_SOURCE[report.batch.currency_source]}</p>
-      {missing.length === 0 ? (
+      {notes.length === 0 ? (
         <p>The file has every column this app can use.</p>
       ) : (
         <ul className="divide-y divide-line">
-          {missing.map((field) => (
+          {notes.map((field) => (
             <li key={field.name} className="flex justify-between py-1.5">
-              {field.label} <span className="text-muted">Unavailable</span>
+              {field.label} <span className="text-muted">{field.note}</span>
             </li>
           ))}
         </ul>
