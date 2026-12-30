@@ -10,6 +10,11 @@ const origin = 'http://localhost:5174'
 export default defineConfig({
   testDir: 'tests/e2e',
   use: { baseURL: origin, viewport: { width: 1440, height: 900 }, actionTimeout: 10_000 },
+  projects: [
+    { name: 'together', testIgnore: '*.alone.spec.ts' },
+    // These change what every account sees, so they wait until the others are done.
+    { name: 'alone', testMatch: '*.alone.spec.ts', dependencies: ['together'] },
+  ],
   webServer: [
     {
       command: 'uv run python -m tests.e2e_server',

@@ -28,6 +28,7 @@ from app.ingestion.mapping import (
 from app.ingestion.read import Table, read_table
 from app.models import DataIssue, RawRecord, Shipment, UploadBatch, User
 from app.normalization.jobs import CleanFile, normalize
+from app.org.projects import REVIEW_PROJECT_ID
 from app.validation.checks import run_checks
 
 # Change this whenever a rule changes. Older batches keep the results of the version they used.
@@ -112,6 +113,7 @@ def prepare_batch(
     return UploadBatch(
         id=batch_id,
         owner_user_id=request.owner_user_id,
+        project_id=None if request.owner_user_id else REVIEW_PROJECT_ID,
         file_name=request.file_name,
         file_sha256=hashlib.sha256(request.content).hexdigest(),
         sheet_name=table.sheet_name,

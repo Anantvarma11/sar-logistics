@@ -9,13 +9,20 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.ingestion.mapping import FIELD_BY_NAME, FIELDS, heading_currency
 from app.models import UploadBatch, User
+from app.org.projects import openable_projects
 from app.reporting.schemas import BatchSummary, CombinedField, NamedField
 
 
 def visible_to(user: User):
-    """The shared dataset and the user's own uploads. Every batch query starts here."""
+    """The one rule for datasets: the user's own uploads, and those of projects they can open.
+
+    Every query for a dataset starts here, so no page or download can skip it.
+    """
     return select(UploadBatch).where(
-        or_(UploadBatch.owner_user_id.is_(None), UploadBatch.owner_user_id == user.id)
+        or_(
+            UploadBatch.owner_user_id == user.id,
+            UploadBatch.project_id.in_(openable_projects(user.id)),
+        )
     )
 
 
@@ -38,14 +45,16 @@ def get_results(db: Session, user: User, batch_id: uuid.UUID) -> UploadBatch:
     return batch
 
 
-def default_batch_id(db: Session) -> uuid.UUID | None:
-    """The newest shared dataset. A user's own upload never becomes the default."""
-    return db.scalar(
-        select(UploadBatch.id)
+def default_batch_id(db: Session, user: User) -> uuid.UUID | None:
+    """The newest shared dataset the user can open. Their own upload never becomes the default."""
+    newest = (
+        visible_to(user)
         .where(UploadBatch.owner_user_id.is_(None), UploadBatch.status == "completed")
         .order_by(UploadBatch.created_at.desc())
         .limit(1)
     )
+    batch = db.scalar(newest)
+    return batch.id if batch else None
 
 
 def percent(part: int, whole: int, places: str) -> float | None:

@@ -24,7 +24,14 @@ export function HomeCard<T>({ title, link, section, onRetry, children }: HomeCar
         )}
       </header>
       {section.status === 'ready' && children(section.data)}
-      {section.status === 'empty' && <p className="text-muted">Unavailable. No dataset has been loaded yet.</p>}
+      {section.status === 'empty' && (
+        <p className="text-muted">
+          No dataset available.{' '}
+          <Link to="/settings/access/requests?new=1" className="text-accent underline">
+            Request access
+          </Link>
+        </p>
+      )}
       {section.status === 'error' && <SectionError onRetry={onRetry} />}
     </Card>
   )

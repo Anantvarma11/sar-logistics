@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useCan } from '@/api/auth'
 import { qualityQuery, type QualityReport } from '@/api/batches'
-import { EmptyState, ErrorMessage, linkButton, Loading, PageHeader } from '@/components/ui'
+import { ErrorMessage, linkButton, Loading, PageHeader } from '@/components/ui'
 import { CorrectionsTab } from '@/features/data-hub/CorrectionsTab'
 import { HistoryTab } from '@/features/data-hub/HistoryTab'
 import { IssuesTab } from '@/features/data-hub/IssuesTab'
@@ -10,6 +10,7 @@ import { OverviewTab } from '@/features/data-hub/OverviewTab'
 import { RecordsTab } from '@/features/data-hub/RecordsTab'
 import { SummaryCards } from '@/features/data-hub/SummaryCards'
 import { DatasetLabel } from '@/features/dataset/DatasetLabel'
+import { NoDataset } from '@/features/dataset/NoDataset'
 import { useDatasetId } from '@/features/dataset/useDataset'
 
 const TABS = [
@@ -35,7 +36,7 @@ export function DataHubPage() {
       {batchId ? (
         <Dataset batchId={batchId} />
       ) : (
-        <EmptyState title="No dataset has been loaded yet">Upload an Excel or CSV file to start.</EmptyState>
+        <NoDataset />
       )}
     </>
   )

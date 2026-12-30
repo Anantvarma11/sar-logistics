@@ -45,7 +45,7 @@ class SignedInUser(BaseModel):
     permissions: list[str]
     is_shared: bool
     must_change_password: bool
-    default_batch_id: uuid.UUID | None  # the shared dataset, once it is loaded
+    default_batch_id: uuid.UUID | None  # the shared dataset, if the user can open one
 
 
 def describe(db: Session, user: User) -> SignedInUser:
@@ -58,7 +58,7 @@ def describe(db: Session, user: User) -> SignedInUser:
         permissions=[key for key in PERMISSIONS if key in held],
         is_shared=user.is_shared,
         must_change_password=user.must_change_password,
-        default_batch_id=default_batch_id(db),
+        default_batch_id=default_batch_id(db, user),
     )
 
 

@@ -10,12 +10,13 @@ from app.access.schemas import (
     AccessRequestList,
     Approval,
     Rejection,
-    RequestableRole,
     RequestInput,
+    RequestOptions,
 )
 from app.auth.dependencies import CurrentUser
 from app.core.clock import Now
 from app.core.database import Db
+from app.models import Project, Role
 
 router = APIRouter(prefix="/access/requests")
 decide = require_permission("requests.decide")
@@ -28,16 +29,17 @@ def all_requests(
     return requests.list_requests(db, user, held, only_mine=mine)
 
 
-@router.get("/roles", dependencies=[own_account])
-def roles_to_request(user: CurrentUser, db: Db) -> list[RequestableRole]:
-    return requests.requestable_roles(db, user)
+@router.get("/options", dependencies=[own_account])
+def what_to_request(user: CurrentUser, db: Db) -> RequestOptions:
+    return requests.request_options(db, user)
 
 
 @router.post("", status_code=201, dependencies=[own_account])
 def new_request(
     user: CurrentUser, held: Permissions, db: Db, now: Now, form: RequestInput
 ) -> AccessRequestList:
-    requests.request_role(db, user, form.role_id, form.reason, now)
+    target = db.get(Role, form.role_id) if form.role_id else db.get(Project, form.project_id)
+    requests.request_access(db, user, target, form.reason, now)
     return requests.list_requests(db, user, held, only_mine=True)
 
 

@@ -69,6 +69,23 @@ export function TextArea({ name, label, problem, ...props }: TextAreaProps) {
   )
 }
 
+type SelectFieldProps = ComponentProps<'select'> & { name: string; label: string; problem?: string }
+
+/** `id` is only needed when the same page has the field more than once. */
+export function SelectField({ name, label, problem, id = name, ...props }: SelectFieldProps) {
+  return (
+    <Field name={id} label={label} problem={problem}>
+      <select
+        id={id}
+        name={name}
+        aria-describedby={problem && `${id}-problem`}
+        className={`${inputLook} min-w-0`}
+        {...props}
+      />
+    </Field>
+  )
+}
+
 export function FormError({ error }: { error: Error | null }) {
   if (!error) return null
   return (

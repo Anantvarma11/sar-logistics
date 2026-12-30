@@ -39,6 +39,9 @@ export interface UserDetail extends UserRow {
   events: HistoryEvent[]
   contact_email: string | null
   can_see_email: boolean
+  business_unit: { id: string; name: string } | null
+  /** Whose datasets this user can open. */
+  projects: string[]
   /** Why the signed-in user can't change this account, or null when they can. */
   locked_because: string | null
 }
@@ -113,8 +116,15 @@ const send = <T>(method: string, path: string, json?: unknown) => api<T>(`/acces
 export const addUser = (form: { display_name: string; username: string; job_title: string; role_ids: string[] }) =>
   send<TemporaryPassword>('POST', '/users', form)
 
-export const editUser = (id: string, form: { display_name: string; job_title: string; contact_email: string }) =>
-  send<UserDetail>('PATCH', `/users/${id}`, form)
+export interface UserEdit {
+  display_name: string
+  job_title: string
+  contact_email: string
+  /** Only sent by the administrator's form. */
+  business_unit_id?: string
+}
+
+export const editUser = (id: string, form: UserEdit) => send<UserDetail>('PATCH', `/users/${id}`, form)
 
 export const setUserRoles = (id: string, role_ids: string[]) =>
   send<UserDetail>('PUT', `/users/${id}/roles`, { role_ids })

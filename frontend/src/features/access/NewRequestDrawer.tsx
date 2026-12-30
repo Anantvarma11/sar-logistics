@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
-import { requestableRolesQuery, useNewRequest } from '@/api/requests'
+import { requestOptionsQuery, useNewRequest } from '@/api/requests'
 import { Drawer } from '@/components/Drawer'
 import { fieldProblems, FormError, TextArea, useUnsaved } from '@/components/form'
 import { QueryView } from '@/components/QueryView'
@@ -12,22 +12,21 @@ interface NewRequestDrawerProps {
 }
 
 export function NewRequestDrawer({ onClose, onSent }: NewRequestDrawerProps) {
-  const query = useQuery(requestableRolesQuery)
+  const query = useQuery(requestOptionsQuery)
   const send = useNewRequest()
   const unsaved = useUnsaved()
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    send.mutate(
-      { role_id: String(form.get('role')), reason: String(form.get('reason')) },
-      {
-        onSuccess: () => {
-          unsaved.clear()
-          onSent()
-        },
+    const [kind, id] = String(form.get('target')).split(':') as [string, string]
+    const reason = String(form.get('reason'))
+    send.mutate(kind === 'role' ? { role_id: id, reason } : { project_id: id, reason }, {
+      onSuccess: () => {
+        unsaved.clear()
+        onSent()
       },
-    )
+    })
   }
 
   return (
@@ -38,29 +37,20 @@ export function NewRequestDrawer({ onClose, onSent }: NewRequestDrawerProps) {
       onClose={onClose}
     >
       <QueryView query={query}>
-        {(roles) => (
+        {({ roles, projects }) => (
           <form onSubmit={submit} onChange={unsaved.mark} className="space-y-4">
-            <fieldset>
-              <legend className="mb-1 font-medium">Role</legend>
-              <div className="divide-y divide-line rounded-md border border-line bg-card">
-                {roles.map((role) => (
-                  <label key={role.id} className="flex items-start gap-3 px-3 py-2">
-                    <input
-                      type="radio"
-                      name="role"
-                      value={role.id}
-                      required
-                      disabled={role.blocked_because !== null}
-                      className="mt-1 accent-(--accent)"
-                    />
-                    <span>
-                      {role.name}
-                      <span className="block text-muted">{role.blocked_because ?? role.allows.join('; ')}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <Targets
+              legend="Role"
+              options={roles.map((role) => ({ ...role, value: `role:${role.id}`, about: role.allows.join('; ') }))}
+            />
+            <Targets
+              legend="Or a project, to open its datasets"
+              options={projects.map((project) => ({
+                ...project,
+                value: `project:${project.id}`,
+                about: project.description ?? 'A group of datasets',
+              }))}
+            />
             <TextArea
               name="reason"
               label="Why do you need it?"
@@ -81,5 +71,38 @@ export function NewRequestDrawer({ onClose, onSent }: NewRequestDrawerProps) {
         )}
       </QueryView>
     </Drawer>
+  )
+}
+
+interface TargetsProps {
+  legend: string
+  options: { value: string; name: string; about: string; blocked_because: string | null }[]
+}
+
+/** Both lists share one name, so only one role or one project can be chosen. */
+function Targets({ legend, options }: TargetsProps) {
+  if (options.length === 0) return null
+  return (
+    <fieldset>
+      <legend className="mb-1 font-medium">{legend}</legend>
+      <div className="divide-y divide-line rounded-md border border-line bg-card">
+        {options.map(({ value, name, about, blocked_because }) => (
+          <label key={value} className="flex items-start gap-3 px-3 py-2">
+            <input
+              type="radio"
+              name="target"
+              value={value}
+              required
+              disabled={blocked_because !== null}
+              className="mt-1 accent-(--accent)"
+            />
+            <span>
+              {name}
+              <span className="block text-muted">{blocked_because ?? about}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

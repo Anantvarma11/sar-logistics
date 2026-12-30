@@ -114,7 +114,8 @@ def test_what_a_request_needs(db: Session, make_account, client: TestClient, ask
     shared = device(client, make_account("shared", is_shared=True))
     refused = ask(shared, db, "administrator")
     assert refused.status_code == 409 and "A shared account can't have" in refused.text
-    options = {role["name"]: role["blocked_because"] for role in shared.get(f"{URL}/roles").json()}
+    roles_shown = shared.get(f"{URL}/options").json()["roles"]
+    options = {role["name"]: role["blocked_because"] for role in roles_shown}
     assert options["Analyst"] is None and "already" in options["Reviewer"]
     assert "shared account" in options["Administrator"] and "shared account" in options["Manager"]
 
@@ -204,7 +205,8 @@ def test_two_people_deciding_at_once(
     other = make_account("other-admin", role="administrator")
     ids = {role: role_id(db, role) for role in ("analyst", "manager")}
     for role in ids:
-        request = requests.request_role(db, seller.user, ids[role], REASON, utc_now())
+        wanted = db.get(Role, ids[role])
+        request = requests.request_access(db, seller.user, wanted, REASON, utc_now())
         requests.start_review(db, admin.user, request.id, utc_now())
         ready, results = threading.Barrier(2), []
 

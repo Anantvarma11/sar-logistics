@@ -232,3 +232,30 @@ makes sense after a custom role is deleted. A role with an open request can't be
 
 **Older tests changed:** none in what they check. The browser tests found that the profile menu stayed open over the page
 after a link was chosen. It now closes.
+
+## E6: Organization, Business Units, Teams and Project Access
+
+31 December 2026, 05:08 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 372 passed |
+| Every dataset route for direct access, access through a team, a deactivated team, removed access and no access | Passed, part of the 372 |
+| Sample records added and removed, with the real rows counted before and after | Same counts, part of the 372 |
+| Migration up, down and up again on a copy of the local database | No lost rows |
+| Independent check of the private workbook, `python scripts/verify_totals.py` | 210 figures compared, 0 different |
+| Independent check of the running local API as a shared reviewer, `--api` | 413 figures compared, 0 different |
+| Private screen checks with the workbook: Dashboard, CRM and Home, Data Hub | 58, 36 and 28 passed |
+| The workbook's SHA-256 | Unchanged |
+| Frontend unit tests and types | 39 passed, no errors |
+| Browser tests: a new user with no dataset asks for a project and gets it, loses it, and gets it through a team; a dataset moved between projects; the profile form; a reviewer who can change nothing; contrast and phone width | 54 passed |
+
+**Older tests changed:**
+
+- `test_requests.py`: the list of roles to ask for now comes with the projects, at `/access/requests/options`. What the
+  test expects of each role is the same.
+- `conftest.py` and `e2e_server.py`: test accounts get access to the project, as the migration does for existing users.
+  Without it they would rightly see no dataset.
+- `users.spec.ts`: three helpers moved to `helpers.ts`. No check changed.
+
+Two browser tests change what every account sees, so they run after the others, in `projects.alone.spec.ts`.

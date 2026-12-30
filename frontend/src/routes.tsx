@@ -11,9 +11,13 @@ import { DataHubPage } from '@/pages/DataHubPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { AppearancePage } from '@/pages/settings/AppearancePage'
+import { BusinessUnitsPage } from '@/pages/settings/BusinessUnitsPage'
 import { HelpCenterPage } from '@/pages/settings/HelpCenterPage'
+import { OrganizationProfilePage } from '@/pages/settings/OrganizationProfilePage'
 import { PlannedPage } from '@/pages/settings/PlannedPage'
+import { ProjectAccessPage } from '@/pages/settings/ProjectAccessPage'
 import { RolesPage } from '@/pages/settings/RolesPage'
+import { TeamsPage } from '@/pages/settings/TeamsPage'
 import { UsersPage } from '@/pages/settings/UsersPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { AccessRequestsPage } from '@/pages/settings/AccessRequestsPage'
@@ -80,9 +84,13 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to="/settings/appearance" replace /> },
               { path: 'appearance', element: <AppearancePage /> },
+              { path: 'organization/profile', element: <OrganizationProfilePage /> },
+              { path: 'organization/business-units', element: <BusinessUnitsPage /> },
+              { path: 'organization/teams', element: <TeamsPage /> },
               { path: 'access/users', element: <UsersPage /> },
               { path: 'access/roles', element: <RolesPage /> },
               { path: 'access/requests', element: <AccessRequestsPage /> },
+              { path: 'access/projects', element: <ProjectAccessPage /> },
               { path: 'help', element: <HelpCenterPage /> },
               { path: 'support', element: <SupportPage /> },
               ...settingsLinks

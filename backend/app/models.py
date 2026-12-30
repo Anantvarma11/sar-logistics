@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Numeric,
+    SmallInteger,
     Text,
     UniqueConstraint,
     false,
@@ -49,6 +50,7 @@ class User(Base):
     is_sample: Mapped[bool] = mapped_column(server_default=false(), default=False)
     must_change_password: Mapped[bool] = mapped_column(server_default=false(), default=False)
     last_sign_in_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    business_unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("business_units.id"))
 
 
 class Role(Base):
@@ -105,6 +107,89 @@ class AuditEvent(Base):
     request_id: Mapped[str | None] = mapped_column(Text)
 
 
+class OrganizationProfile(Base):
+    """One row of text that someone typed in. It isn't a check of the company's records."""
+
+    __tablename__ = "organization_profile"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_organization_profile_one_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    display_name: Mapped[str] = mapped_column(Text)
+    legal_name: Mapped[str | None] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    contact_email: Mapped[str | None] = mapped_column(Text)
+    contact_phone: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp)
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class BusinessUnit(Base):
+    __tablename__ = "business_units"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    code: Mapped[str | None] = mapped_column(Text, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    is_sample: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class Team(Base):
+    __tablename__ = "teams"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    business_unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("business_units.id"))
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    is_active: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    is_sample: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class TeamMember(Base):
+    __tablename__ = "team_members"
+
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("teams.id"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    added_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class Project(Base):
+    """A named group of datasets."""
+
+    __tablename__ = "projects"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class ProjectAccess(Base):
+    """Lets one user, or everyone in one team, open the project's datasets."""
+
+    __tablename__ = "project_access"
+    __table_args__ = (
+        CheckConstraint(
+            "(user_id is null) <> (team_id is null)", name="ck_project_access_user_or_team"
+        ),
+        UniqueConstraint("project_id", "team_id", name="uq_project_access_team"),
+        UniqueConstraint("project_id", "user_id", name="uq_project_access_user"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("teams.id"))
+    granted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    granted_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
 class AccessRequest(Base):
     __tablename__ = "access_requests"
     __table_args__ = (
@@ -128,7 +213,7 @@ class AccessRequest(Base):
     kind: Mapped[str] = mapped_column(Text)
     # Empty once a custom role is deleted. The name it had when it was requested stays.
     role_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"))
-    project_id: Mapped[uuid.UUID | None]
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id"))
     target_name: Mapped[str] = mapped_column(Text)
     reason: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="pending", default="pending")
@@ -227,6 +312,8 @@ class UploadBatch(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     # Empty for the shared SAR dataset, which is loaded from the command line.
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # Who can open a shared dataset. Always empty for a personal upload.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id"))
     file_name: Mapped[str] = mapped_column(Text)
     file_sha256: Mapped[str] = mapped_column(CHAR(64))
     sheet_name: Mapped[str | None] = mapped_column(Text)

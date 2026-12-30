@@ -49,7 +49,8 @@ from app.auth.passwords import hash_password  # noqa: E402
 from app.core.clock import utc_now  # noqa: E402
 from app.core.database import Base, get_engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Role, User, UserRole  # noqa: E402
+from app.models import ProjectAccess, Role, User, UserRole  # noqa: E402
+from app.org.projects import REVIEW_PROJECT_ID  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -66,11 +67,21 @@ def engine() -> Engine:
 def db(engine: Engine) -> Iterator[Session]:
     # The built-in roles come from a migration, so they stay. TRUNCATE is also the only way to empty
     # the audit history, because a trigger refuses DELETE.
-    kept = {"roles", "role_permissions"}
+    kept = {"roles", "role_permissions", "projects"}
     names = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in kept)
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {names} CASCADE"))
         connection.execute(text("DELETE FROM roles WHERE NOT is_system"))
+        # What the migrations put there, as it was.
+        project = {"id": REVIEW_PROJECT_ID, "name": "Sales and Operations Review"}
+        connection.execute(text("DELETE FROM projects WHERE id <> :id"), project)
+        connection.execute(text("UPDATE projects SET name = :name, is_active = true"), project)
+        connection.execute(
+            text(
+                "INSERT INTO organization_profile (id, display_name, updated_at)"
+                " VALUES (1, 'SAR Group', now())"
+            )
+        )
     with Session(engine, expire_on_commit=False) as session:
         yield session
 
@@ -115,7 +126,11 @@ def make_account(db: Session) -> Callable[..., Account]:
     """Create users with throwaway passwords that exist only while the test runs."""
 
     def make(
-        username: str = "tester", is_active: bool = True, role: str = "reviewer", **details
+        username: str = "tester",
+        is_active: bool = True,
+        role: str = "reviewer",
+        project: bool = True,
+        **details,
     ) -> Account:
         password = secrets.token_urlsafe(18)
         user = User(
@@ -131,6 +146,9 @@ def make_account(db: Session) -> Callable[..., Account]:
         db.flush()
         role_id = db.scalar(select(Role.id).where(Role.key == role))
         db.add(UserRole(user_id=user.id, role_id=role_id, granted_at=utc_now()))
+        if project:  # like every account that existed before projects did
+            access = {"user_id": user.id, "granted_at": utc_now()}
+            db.add(ProjectAccess(project_id=REVIEW_PROJECT_ID, **access))
         db.commit()
         return Account(user, username, password)
 

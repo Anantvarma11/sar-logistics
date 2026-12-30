@@ -15,11 +15,18 @@ from sqlalchemy.orm import Session, aliased
 from app.access.checks import permissions_of
 from app.access.permissions import PERMISSIONS
 from app.access.rules import check_not_self, check_shared_account, lock_access, refusal
-from app.access.schemas import AccessRequestList, AccessRequestOut, RequestableRole
+from app.access.schemas import (
+    AccessRequestList,
+    AccessRequestOut,
+    RequestableProject,
+    RequestableRole,
+    RequestOptions,
+)
 from app.access.users import change_roles, get_user, permissions_in, roles_of
 from app.audit import record
 from app.core.errors import AppError
-from app.models import AccessRequest, Role, User
+from app.models import AccessRequest, Project, Role, User
+from app.org.projects import can_open, give_access
 
 OPEN = ("pending", "in_progress")
 WORDS = {
@@ -42,33 +49,50 @@ def about(request: AccessRequest) -> tuple[str, uuid.UUID, str]:
     return ("access_request", request.id, request.target_name)
 
 
-def why_not(db: Session, user: User, role: Role) -> str | None:
-    """Why this user can't ask for this role, or None when they can."""
+def why_not(db: Session, user: User, target: Role | Project) -> str | None:
+    """Why this user can't ask for this role or project, or None when they can."""
+    problem = why_not_role(db, user, target) if isinstance(target, Role) else None
+    if isinstance(target, Project) and can_open(db, user.id, target.id):
+        problem = "You can already open this project."
+    if problem is None and has_open_request(db, target, user):
+        return "You already have an open request for this."
+    return problem
+
+
+def why_not_role(db: Session, user: User, role: Role) -> str | None:
     if role.id in {held.id for held in roles_of(db, user.id)}:
         return "You already have this role."
     try:
         check_shared_account(user, permissions_in(db, [role]))
     except AppError as problem:
         return problem.message
-    if has_open_request(db, role, user):
-        return "You already have an open request for this role."
     return None
 
 
-def has_open_request(db: Session, role: Role, user: User | None = None) -> bool:
-    found = exists().where(AccessRequest.role_id == role.id, AccessRequest.status.in_(OPEN))
+def has_open_request(db: Session, target: Role | Project, user: User | None = None) -> bool:
+    column = AccessRequest.role_id if isinstance(target, Role) else AccessRequest.project_id
+    found = exists().where(column == target.id, AccessRequest.status.in_(OPEN))
     if user:
         found = found.where(AccessRequest.requester_user_id == user.id)
     return bool(db.scalar(select(found)))
 
 
-def requestable_roles(db: Session, user: User) -> list[RequestableRole]:
+def request_options(db: Session, user: User) -> RequestOptions:
     """Everyone may see what each role allows, because they have to choose one to ask for."""
-    result = []
+    projects = [
+        RequestableProject(
+            id=project.id,
+            name=project.name,
+            description=project.description,
+            blocked_because=why_not(db, user, project),
+        )
+        for project in db.scalars(select(Project).where(Project.is_active).order_by(Project.name))
+    ]
+    roles = []
     for role in db.scalars(select(Role).order_by(Role.is_system.desc(), Role.name)):
         keys = permissions_in(db, [role])
         allows = [permission.label for key, permission in PERMISSIONS.items() if key in keys]
-        result.append(
+        roles.append(
             RequestableRole(
                 id=role.id,
                 name=role.name,
@@ -77,22 +101,22 @@ def requestable_roles(db: Session, user: User) -> list[RequestableRole]:
                 blocked_because=why_not(db, user, role),
             )
         )
-    return result
+    return RequestOptions(roles=roles, projects=projects)
 
 
-def request_role(
-    db: Session, user: User, role_id: uuid.UUID, reason: str, now: datetime
+def request_access(
+    db: Session, user: User, target: Role | Project | None, reason: str, now: datetime
 ) -> AccessRequest:
-    role = db.get(Role, role_id)
-    if role is None:
-        raise AppError(422, "unknown_role", "This role doesn't exist any more.")
-    if problem := why_not(db, user, role):
+    if target is None or (isinstance(target, Project) and not target.is_active):
+        raise AppError(422, "unknown_target", "This role or project doesn't exist any more.")
+    if problem := why_not(db, user, target):
         raise AppError(409, "cannot_request", problem)
     request = AccessRequest(
         requester_user_id=user.id,
-        kind="role",
-        role_id=role.id,
-        target_name=role.name,
+        kind="role" if isinstance(target, Role) else "project",
+        role_id=target.id if isinstance(target, Role) else None,
+        project_id=target.id if isinstance(target, Project) else None,
+        target_name=target.name,
         reason=reason,
         status="pending",
         created_at=now,
@@ -102,7 +126,7 @@ def request_role(
         db.flush()
     except IntegrityError as exc:  # the same request was sent twice at the same moment
         db.rollback()
-        message = "You already have an open request for this role."
+        message = "You already have an open request for this."
         raise AppError(409, "cannot_request", message) from exc
     record(db, user, "request.created", about(request), now, {"kind": request.kind})
     db.commit()
@@ -122,21 +146,39 @@ def reject(db: Session, actor: User, request_id: uuid.UUID, note: str, now: date
 def approve(
     db: Session, actor: User, request_id: uuid.UUID, note: str | None, now: datetime
 ) -> None:
-    """The new role and the decision are saved together, or neither is."""
+    """The new access and the decision are saved together, or neither is."""
     lock_access(db)
     request = move(
         db, actor, request_id, "in_progress", "approved", now, decided_at=now, decision_note=note
     )
+    requester = get_user(db, request.requester_user_id)
+    if not requester.is_active:
+        raise refusal("This person's account is deactivated. Reactivate it first.")
+    if request.kind == "role":
+        give_role(db, actor, requester, request.role_id, now)
+    else:
+        give_project(db, actor, requester, request.project_id, now)
+    db.commit()
+
+
+def give_role(db: Session, actor: User, requester: User, role_id: uuid.UUID, now: datetime) -> None:
     if "users.manage" not in permissions_of(db, actor.id):
         label = PERMISSIONS["users.manage"].label
         message = f"Approving a role also needs this permission: {label}."
         raise AppError(403, "forbidden", message, {"permission": "users.manage"})
-    requester = get_user(db, request.requester_user_id)
-    if not requester.is_active:
-        raise refusal("This person's account is deactivated. Reactivate it first.")
     held = [role.id for role in roles_of(db, requester.id)]
-    change_roles(db, actor, requester, [*held, request.role_id], now)
-    db.commit()
+    change_roles(db, actor, requester, [*held, role_id], now)
+
+
+def give_project(
+    db: Session, actor: User, requester: User, project_id: uuid.UUID, now: datetime
+) -> None:
+    project = db.get(Project, project_id, populate_existing=True)
+    if not project.is_active:
+        raise refusal("This project is deactivated, so nobody can open it.")
+    if not can_open(db, actor.id, project.id):
+        raise refusal("You can't open this project yourself, so someone else has to approve it.")
+    give_access(db, actor, project, requester, now)
 
 
 def move(

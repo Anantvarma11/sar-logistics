@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { dashboardQuery, type Dashboard, type ExceptionKey } from '@/api/dashboard'
 import { Button, EmptyState, ErrorMessage, Loading, PageHeader } from '@/components/ui'
 import { FilterBar } from '@/features/dashboard/FilterBar'
@@ -11,6 +11,7 @@ import { NeedsAttention } from '@/features/dashboard/NeedsAttention'
 import { RankTable, type OpenJobs } from '@/features/dashboard/RankTable'
 import { clearFilters, EXCEPTION_LABEL, FILTER_LABEL, readSelection, valueLabel } from '@/features/dashboard/selection'
 import { DatasetLabel } from '@/features/dataset/DatasetLabel'
+import { NoDataset } from '@/features/dataset/NoDataset'
 import { useDatasetId, withParams } from '@/features/dataset/useDataset'
 import { plural } from '@/lib/format'
 
@@ -19,16 +20,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title="Dashboard" />
-      {batchId ? (
-        <Figures batchId={batchId} />
-      ) : (
-        <EmptyState title="No dataset has been loaded yet">
-          <Link to="/data-hub/upload" className="text-accent underline">
-            Upload an Excel or CSV file
-          </Link>{' '}
-          to start.
-        </EmptyState>
-      )}
+      {batchId ? <Figures batchId={batchId} /> : <NoDataset />}
     </>
   )
 }

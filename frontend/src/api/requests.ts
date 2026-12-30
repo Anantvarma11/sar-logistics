@@ -36,30 +36,37 @@ export interface RequestableRole {
   blocked_because: string | null
 }
 
+export interface RequestOptions {
+  roles: RequestableRole[]
+  projects: { id: string; name: string; description: string | null; blocked_because: string | null }[]
+}
+
 export const requestsQuery = (onlyMine: boolean) =>
   queryOptions({
     queryKey: ['requests', { onlyMine }],
     queryFn: () => api<AccessRequestList>(`/access/requests?mine=${onlyMine}`),
   })
 
-export const requestableRolesQuery = queryOptions({
-  queryKey: ['requests', 'roles'],
-  queryFn: () => api<RequestableRole[]>('/access/requests/roles'),
+export const requestOptionsQuery = queryOptions({
+  queryKey: ['requests', 'options'],
+  queryFn: () => api<RequestOptions>('/access/requests/options'),
 })
 
-/** A decision can change the lists here, the count on Home and what a user may do. */
+/** A decision can change the lists here, the count on Home, and which pages and datasets a user may open. */
 function useRequestChange<Input, Output>(change: (input: Input) => Promise<Output>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: change,
     // Also after a refusal, because someone else may have decided first.
     onSettled: () =>
-      Promise.all(['requests', 'access', 'home'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+      Promise.all(
+        ['requests', 'access', 'home', 'org'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      ),
   })
 }
 
 export const useNewRequest = () =>
-  useRequestChange((form: { role_id: string; reason: string }) =>
+  useRequestChange((form: ({ role_id: string } | { project_id: string }) & { reason: string }) =>
     api<AccessRequestList>('/access/requests', { method: 'POST', json: form }),
   )
 

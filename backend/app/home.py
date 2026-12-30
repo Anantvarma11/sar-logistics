@@ -116,7 +116,7 @@ class HomeBuilder:
 
     @cached_property
     def batch(self) -> UploadBatch | None:
-        batch_id = default_batch_id(self.db)
+        batch_id = default_batch_id(self.db, self.user)
         return get_results(self.db, self.user, batch_id) if batch_id else None
 
     @cached_property

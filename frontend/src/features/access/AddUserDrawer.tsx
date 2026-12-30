@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { addUser, useAccessChange } from '@/api/access'
 import { Drawer } from '@/components/Drawer'
 import { fieldProblems, FormError, TextField, useUnsaved } from '@/components/form'
@@ -28,7 +29,16 @@ export function AddUserDrawer({ onClose }: { onClose: () => void }) {
   return (
     <Drawer title="Add user" unsaved={unsaved} onClose={onClose}>
       {add.data ? (
-        <TemporaryPasswordCard made={add.data} onDone={onClose} />
+        <>
+          <TemporaryPasswordCard made={add.data} onDone={onClose} />
+          <p>
+            This user can't open a shared dataset yet. Give them, or a team they are in, access under{' '}
+            <Link to="/settings/access/projects" className="text-accent underline">
+              Project Access
+            </Link>
+            .
+          </p>
+        </>
       ) : (
         <form onSubmit={submit} onChange={unsaved.mark} className="space-y-4">
           <TextField name="display_name" label="Display name" problem={problems.display_name} required maxLength={80} />

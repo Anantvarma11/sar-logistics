@@ -122,3 +122,14 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **Prompt:** "Add user: display name, username, job title, roles", and "Warn before leaving a form with unsaved changes."
 - **Evidence:** `test_boxes_left_blank_are_saved_as_not_set`, `useUnsaved` in `frontend/src/components/form.tsx`, and
   `frontend/tests/e2e/requests.spec.ts`.
+
+### 9. "30 Dec" for something made on 31 December (31 December 2026)
+
+- **What the AI produced:** the Project Access page showed when access was given and when a dataset was loaded, using
+  the function for plain calendar dates. The server stores moments in UTC, so before 05:30 in India the page showed the
+  day before.
+- **How it was noticed:** by looking at a screenshot taken at 05:04 on 31 December. It said 30 December. No test failed.
+- **Correction:** both places now use the function for moments, which always shows India time, and a browser test
+  expects the time as well as the date. The other pages were searched and were right.
+- **Prompt:** "'Today' is the date in `Asia/Kolkata`."
+- **Evidence:** `frontend/src/features/org/ProjectCard.tsx` and `frontend/tests/e2e/org.spec.ts`.

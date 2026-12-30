@@ -60,17 +60,23 @@ export function UserDrawer({ id, onClose }: { id: string; onClose: () => void })
   )
 }
 
+function passwordState(user: UserDetail): string {
+  if (user.is_sample) return 'None: a sample user can never sign in'
+  if (user.is_shared) return 'Shared by several people'
+  return user.must_change_password ? 'Temporary, to be changed at the next sign-in' : 'Chosen'
+}
+
 function UserFacts({ user }: { user: UserDetail }) {
   const rows: [string, string][] = [
     ['Job title', user.job_title ?? 'Not set'],
     ['Roles', user.roles.map((role) => role.name).join(', ') || 'None'],
+    ['Business unit', user.business_unit?.name ?? 'Not set'],
+    ['Projects', user.projects.join(', ') || 'None, so no shared dataset opens for this user'],
     ['Active sessions', String(user.active_sessions)],
     ['Last sign-in', user.last_sign_in_at ? formatTime(user.last_sign_in_at) : 'Never'],
-    ['Password', user.must_change_password ? 'Temporary, to be changed at the next sign-in' : 'Chosen'],
+    ['Password', passwordState(user)],
     ['Added', formatTime(user.created_at)],
   ]
-  if (user.is_shared) rows[4] = ['Password', 'Shared by several people']
-  if (user.is_sample) rows[4] = ['Password', 'None: a sample user can never sign in']
   if (user.can_see_email) rows.splice(1, 0, ['Contact email (not verified)', user.contact_email ?? 'Not set'])
   return (
     <Card>

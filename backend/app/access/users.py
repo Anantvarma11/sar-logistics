@@ -22,7 +22,7 @@ from app.auth.passwords import generate_password, hash_password
 from app.auth.service import find_user, normalize_username
 from app.auth.sessions import revoke_user_sessions
 from app.core.errors import AppError
-from app.models import Role, RolePermission, User, UserRole
+from app.models import BusinessUnit, Role, RolePermission, User, UserRole
 
 
 def get_user(db: Session, user_id: uuid.UUID) -> User:
@@ -133,6 +133,11 @@ def edit_user(
     lock_access(db)
     user = get_user(db, user_id)
     check_can_control(db, actor, user)
+    unit_id = changes.get("business_unit_id")
+    if unit_id and unit_id != user.business_unit_id:
+        unit = db.get(BusinessUnit, unit_id)
+        if unit is None or not unit.is_active:
+            raise AppError(422, "unknown_unit", "Choose an active business unit.")
     save_details(db, actor, user, changes, now)
     db.commit()
 
@@ -145,7 +150,9 @@ def save_details(
     if not changed:
         return
     details = {
-        name: "changed" if name == "contact_email" else {"from": getattr(user, name), "to": value}
+        name: "changed"
+        if name in ("contact_email", "business_unit_id")
+        else {"from": getattr(user, name), "to": value}
         for name, value in changed.items()
     }
     for name, value in changed.items():

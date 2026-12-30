@@ -2,26 +2,17 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from app.access.permissions import PERMISSIONS
-from app.core.text import clean_line, message_of
+from app.core.text import clean_line, message_of, plain_email
 
 
 def known_permission(value: str) -> str:
     if value not in PERMISSIONS:
         raise ValueError("This permission doesn't exist.")
-    return value
-
-
-def plain_email(value: str) -> str:
-    """Only the shape is checked. The app never writes to this address."""
-    value = clean_line(value)
-    name, at, domain = value.rpartition("@")
-    if not (name and at and "." in domain.strip(".")) or " " in value:
-        raise ValueError("This doesn't look like an email address.")
     return value
 
 
@@ -38,7 +29,7 @@ OptionalEmail = Annotated[Email | None, BeforeValidator(empty_to_none)]
 PermissionKey = Annotated[str, AfterValidator(known_permission)]
 
 
-class RoleName(BaseModel):
+class NamedId(BaseModel):
     id: uuid.UUID
     name: str
 
@@ -48,7 +39,7 @@ class UserRow(BaseModel):
     username: str
     display_name: str
     job_title: str | None
-    roles: list[RoleName]
+    roles: list[NamedId]
     is_active: bool
     is_shared: bool
     is_sample: bool
@@ -87,6 +78,8 @@ class UserDetail(UserRow):
     # Only for people who manage users, and never verified.
     contact_email: str | None
     can_see_email: bool
+    business_unit: NamedId | None
+    projects: list[str]  # whose datasets this user can open
     # Why the signed-in user can't change this account, or None when they can.
     locked_because: str | None
 
@@ -106,6 +99,12 @@ class UserChanges(BaseModel):
     display_name: Name
     job_title: OptionalName = None
     contact_email: OptionalEmail = None
+
+
+class UserEdit(UserChanges):
+    """What an administrator can change as well."""
+
+    business_unit_id: Annotated[uuid.UUID | None, BeforeValidator(empty_to_none)] = None
 
 
 class TemporaryPassword(BaseModel):
@@ -180,11 +179,32 @@ class RequestableRole(BaseModel):
     blocked_because: str | None
 
 
+class RequestableProject(BaseModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    blocked_because: str | None
+
+
+class RequestOptions(BaseModel):
+    roles: list[RequestableRole]
+    projects: list[RequestableProject]
+
+
 class RequestInput(BaseModel):
+    """Exactly one role or one project."""
+
     model_config = ConfigDict(extra="forbid")
 
-    role_id: uuid.UUID
+    role_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
     reason: Reason
+
+    @model_validator(mode="after")
+    def one_target(self) -> Self:
+        if (self.role_id is None) == (self.project_id is None):
+            raise ValueError("Choose one role or one project.")
+        return self
 
 
 class Rejection(BaseModel):
@@ -227,7 +247,7 @@ class Profile(BaseModel):
     display_name: str
     job_title: str | None
     contact_email: str | None
-    roles: list[RoleName]
+    roles: list[NamedId]
     is_shared: bool
     created_at: datetime
     last_sign_in_at: datetime | None

@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.access.schemas import ActivityPage, Profile, RoleName
+from app.access.schemas import ActivityPage, NamedId, Profile
 from app.access.users import roles_of, save_details
 from app.access.views import events_about, held_permissions, is_about
 from app.audit import about_user, record
@@ -36,7 +36,7 @@ def get_profile(db: Session, session: AuthSession, now: datetime) -> Profile:
         display_name=user.display_name,
         job_title=user.job_title,
         contact_email=user.contact_email,
-        roles=[RoleName(id=role.id, name=role.name) for role in roles_of(db, user.id)],
+        roles=[NamedId(id=role.id, name=role.name) for role in roles_of(db, user.id)],
         is_shared=user.is_shared,
         created_at=user.created_at,
         last_sign_in_at=user.last_sign_in_at,

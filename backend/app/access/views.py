@@ -13,9 +13,9 @@ from app.access.rules import check_can_control
 from app.access.schemas import (
     EventOut,
     HeldPermission,
+    NamedId,
     PermissionOut,
     RoleList,
-    RoleName,
     RoleOut,
     UserDetail,
     UserList,
@@ -24,25 +24,26 @@ from app.access.schemas import (
 from app.access.users import get_user, permissions_in, roles_of
 from app.auth.sessions import is_live
 from app.core.errors import AppError
-from app.models import AuditEvent, AuthSession, Role, RolePermission, User, UserRole
+from app.models import AuditEvent, AuthSession, BusinessUnit, Role, RolePermission, User, UserRole
+from app.org.projects import openable_names
 
 RECENT_EVENTS = 10
 ROW = [name for name in UserRow.model_fields if name != "roles"]
 
 
 def list_users(db: Session) -> UserList:
-    roles: dict[uuid.UUID, list[RoleName]] = defaultdict(list)
+    roles: dict[uuid.UUID, list[NamedId]] = defaultdict(list)
     for user_id, role in db.execute(
         select(UserRole.user_id, Role)
         .join(Role, Role.id == UserRole.role_id)
         .order_by(func.lower(Role.name))
     ):
-        roles[user_id].append(RoleName(id=role.id, name=role.name))
+        roles[user_id].append(NamedId(id=role.id, name=role.name))
     users = db.scalars(select(User).order_by(func.lower(User.display_name), User.username))
     return UserList(users=[user_row(user, roles[user.id]) for user in users])
 
 
-def user_row(user: User, roles: list[RoleName]) -> UserRow:
+def user_row(user: User, roles: list[NamedId]) -> UserRow:
     return UserRow(**{name: getattr(user, name) for name in ROW}, roles=roles)
 
 
@@ -81,8 +82,9 @@ def user_detail(
 ) -> UserDetail:
     user = get_user(db, user_id)
     can_manage = "users.manage" in held
-    roles = [RoleName(id=role.id, name=role.name) for role in roles_of(db, user.id)]
+    roles = [NamedId(id=role.id, name=role.name) for role in roles_of(db, user.id)]
     sessions = select(func.count()).select_from(AuthSession)
+    unit = db.get(BusinessUnit, user.business_unit_id) if user.business_unit_id else None
     return UserDetail(
         **vars(user_row(user, roles)),
         created_at=user.created_at,
@@ -92,6 +94,8 @@ def user_detail(
         events=events_about(db, user.id, RECENT_EVENTS),
         contact_email=user.contact_email if can_manage or viewer.id == user.id else None,
         can_see_email=can_manage or viewer.id == user.id,
+        business_unit=NamedId(id=unit.id, name=unit.name) if unit else None,
+        projects=openable_names(db, user.id),
         locked_because=why_locked(db, viewer, can_manage, user),
     )
 

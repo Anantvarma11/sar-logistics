@@ -15,6 +15,15 @@ def clean_line(value: str) -> str:
     return value
 
 
+def plain_email(value: str) -> str:
+    """Only the shape is checked. The app never writes to this address."""
+    value = clean_line(value)
+    name, at, domain = value.rpartition("@")
+    if not (name and at and "." in domain.strip(".")) or " " in value:
+        raise ValueError("This doesn't look like an email address.")
+    return value
+
+
 def message_of(shortest: int) -> AfterValidator:
     """A few sentences. Line breaks are kept, and the page shows them as plain text."""
 

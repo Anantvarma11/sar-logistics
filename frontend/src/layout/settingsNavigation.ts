@@ -17,9 +17,9 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
   {
     name: 'Organization',
     links: [
-      { to: 'organization/profile', label: 'Organization Profile', planned: true },
-      { to: 'organization/business-units', label: 'Business Units', planned: true },
-      { to: 'organization/teams', label: 'Teams', planned: true },
+      { to: 'organization/profile', label: 'Organization Profile' },
+      { to: 'organization/business-units', label: 'Business Units' },
+      { to: 'organization/teams', label: 'Teams' },
     ],
   },
   {
@@ -28,7 +28,7 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
       { to: 'access/users', label: 'Users' },
       { to: 'access/roles', label: 'Roles & Permissions' },
       { to: 'access/requests', label: 'Access Requests' },
-      { to: 'access/projects', label: 'Project Access', planned: true },
+      { to: 'access/projects', label: 'Project Access' },
     ],
   },
   {

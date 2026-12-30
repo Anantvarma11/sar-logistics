@@ -25,6 +25,20 @@ const ACTIONS: Record<string, string> = {
   'role.created': 'Role created',
   'role.updated': 'Role changed',
   'role.deleted': 'Role deleted',
+  'organization.updated': 'Organization profile changed',
+  'unit.created': 'Business unit added',
+  'unit.updated': 'Business unit changed',
+  'team.created': 'Team added',
+  'team.updated': 'Team changed',
+  'team.member_added': 'Team member added',
+  'team.member_removed': 'Team member removed',
+  'project.created': 'Project added',
+  'project.updated': 'Project changed',
+  'project.access_given': 'Project access given',
+  'project.access_removed': 'Project access removed',
+  'project.dataset_moved': 'Dataset moved to another project',
+  'samples.added': 'Sample records added',
+  'samples.removed': 'Sample records removed',
   'data.uploaded': 'File uploaded',
   'enquiry.created': 'Enquiry added',
   'enquiry.moved': 'Enquiry moved',
@@ -34,8 +48,10 @@ const ACTIONS: Record<string, string> = {
 const list = (value: unknown) => (Array.isArray(value) ? value.join(', ') : '')
 
 /** One line, such as "Roles changed: added Analyst". */
-export function eventText({ action, details }: HistoryEvent): string {
+export function eventText({ action, target_label, details }: HistoryEvent): string {
   const text = ACTIONS[action] ?? action
+  const who = details?.member ?? details?.to ?? details?.from
+  if (typeof who === 'string') return `${text}: ${who}, ${target_label}`
   if (action !== 'user.roles_changed') return text
   const parts = [
     list(details?.added) && `added ${list(details?.added)}`,

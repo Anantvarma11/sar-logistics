@@ -15,8 +15,8 @@ from app.access.schemas import (
     RoleList,
     SessionsEnded,
     TemporaryPassword,
-    UserChanges,
     UserDetail,
+    UserEdit,
     UserList,
 )
 from app.auth.dependencies import CurrentUser
@@ -53,7 +53,7 @@ def one_user(
 
 @router.patch("/users/{user_id}", dependencies=[manage_users])
 def edit_user(
-    user_id: uuid.UUID, actor: CurrentUser, held: Permissions, db: Db, now: Now, form: UserChanges
+    user_id: uuid.UUID, actor: CurrentUser, held: Permissions, db: Db, now: Now, form: UserEdit
 ) -> UserDetail:
     users.edit_user(db, actor, user_id, form.model_dump(exclude_unset=True), now)
     return views.user_detail(db, actor, held, user_id, now)

@@ -25,6 +25,8 @@ from app.core.errors import AppError
 from app.core.logging import configure_logging
 from app.core.settings import get_settings
 from app.models import DataIssue, Role, User
+from app.org.projects import REVIEW_PROJECT_ID, get_project, give_access
+from app.org.samples import add_samples, remove_samples
 from app.pipeline import ImportRequest, import_file
 from app.validation.rules import RULES
 
@@ -63,12 +65,16 @@ def create_user(
     if find_user(db, username):
         raise CommandError("That username already exists. Use set-password to change its password.")
     password = generate_password() if generate else ask_for_password(username)
-    add_user(
+    user, _ = add_user(
         db, None, username, display_name, [chosen_role.id], utc_now(),
         password=password, is_shared=shared,
     )  # fmt: skip
+    project = get_project(db, REVIEW_PROJECT_ID)
+    give_access(db, None, project, user, utc_now())
+    db.commit()
     kind = "shared account" if shared else "user"
     done = f"Created the {kind} {normalize_username(username)} with the role {chosen_role.name}."
+    done += f"\nThey can open the project {project.name}."
     if generate:
         done += f"\nPassword, shown only this once: {password}"
     return done
@@ -143,6 +149,11 @@ def run(db: Session, options: argparse.Namespace) -> str:
             return set_password(db, options.username)
         case "grant-role":
             return grant_role(db, options.username, options.role)
+        case "seed-sample-org":
+            add_samples(db, utc_now())
+            return "Added 2 business units, 2 teams, 4 users and 2 access requests, all samples."
+        case "remove-sample-org":
+            return remove_samples(db, utc_now())
         case "set-shared":
             return mark_shared(db, options.username, not options.off)
         case _:
@@ -166,6 +177,8 @@ def main(arguments: list[str] | None = None) -> int:
     shared = commands.add_parser("set-shared", help="mark an account that several people use")
     shared.add_argument("--username", required=True)
     shared.add_argument("--off", action="store_true", help="it belongs to one person again")
+    commands.add_parser("seed-sample-org", help="add fictional teams and people, all labelled")
+    commands.add_parser("remove-sample-org", help="remove them again")
     load = commands.add_parser("import-file", help="load a file as the shared dataset")
     load.add_argument("path", type=Path)
     load.add_argument("--sheet")

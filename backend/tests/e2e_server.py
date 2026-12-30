@@ -40,6 +40,7 @@ def main() -> None:
     from app.core.database import get_engine, make_engine
     from app.core.settings import to_psycopg_url
     from app.main import app
+    from app.org.projects import REVIEW_PROJECT_ID, get_project, give_access
     from app.pipeline import ImportRequest, import_file
 
     shared = Path(os.environ.get("E2E_SHARED_FILE") or FIXTURE)
@@ -56,10 +57,11 @@ def main() -> None:
         accounts += [(f"{name}-{role}", role, False) for role in BUILT_IN_ROLES]
         for username, role, is_shared in accounts:
             display_name = "Test Reviewer" if is_shared else f"Test {role.title()}"
-            add_user(
+            user, _ = add_user(
                 db, None, username, display_name, [get_role(db, role).id], utc_now(),
                 password=password, is_shared=is_shared,
             )  # fmt: skip
+            give_access(db, None, get_project(db, REVIEW_PROJECT_ID), user, utc_now())
         import_file(db, ImportRequest(shared.read_bytes(), shared.name, None), utc_now())
     uvicorn.run(app, host="127.0.0.1", port=8001, access_log=False)
 

@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { fieldProblems, FormError, TextField } from '@/components/form'
 import { Button } from '@/components/ui'
 
@@ -6,6 +6,7 @@ interface Details {
   display_name: string
   job_title: string
   contact_email: string
+  business_unit_id?: string
 }
 
 interface DetailsFormProps {
@@ -14,10 +15,12 @@ interface DetailsFormProps {
   onChange: () => void
   onCancel: () => void
   onSave: (details: Details) => void
+  /** More fields, for administrators. */
+  children?: ReactNode
 }
 
 /** Used by administrators for other people, and by everyone for themselves. */
-export function DetailsForm({ details, save, onChange, onCancel, onSave }: DetailsFormProps) {
+export function DetailsForm({ details, save, onChange, onCancel, onSave, children }: DetailsFormProps) {
   const problems = fieldProblems(save.error)
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,6 +53,7 @@ export function DetailsForm({ details, save, onChange, onCancel, onSave }: Detai
         maxLength={200}
       />
       <p className="text-muted">The app never verifies this address or writes to it.</p>
+      {children}
       <FormError error={save.error} />
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel}>Cancel</Button>

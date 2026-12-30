@@ -33,13 +33,14 @@ export const GUIDES: Guide[] = [
           'Data Hub shows how the file was cleaned, what is wrong with it, and what to send back to branches.',
           'Dashboard shows revenue, gross profit and jobs by zone, month, branch, salesperson and trade lane.',
           'CRM holds enquiries and their follow-up dates.',
-          'Settings holds appearance, users and roles, access requests, help and support.',
+          'Settings holds appearance, the organization and its teams, users and roles, project access, help and support.',
         ],
       },
       {
         title: 'Which data you see',
         text: [
-          'Home always shows the SAR dataset. If you upload a file, you open it from the Data Hub, and only your account sees it.',
+          'Shared datasets belong to projects. You can open them when you, or a team you are in, have access to the project. Otherwise pages say "No dataset available".',
+          'Home always shows a shared dataset. If you upload a file, you open it from the Data Hub, and only your account sees it.',
           'All dates and times are in India time. All amounts are in rupees.',
         ],
       },
@@ -195,19 +196,27 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
-        title: 'Asking for a role',
+        title: 'Asking for a role or a project',
         text: [
-          'Open Access Requests, select "New request", choose a role and say why you need it.',
+          'Open Access Requests, select "New request", choose a role or a project, and say why you need it.',
           'A request is Pending, then In Progress once someone starts the review, then Approved or Rejected. A rejection always has a note.',
-          "An approved role works at once. You don't have to sign in again.",
+          "Approved access works at once. You don't have to sign in again.",
         ],
       },
       {
         title: 'Deciding requests',
         needs: 'requests.decide',
         text: [
-          '"Waiting for me" lists the requests nobody has taken, and those you started. Approving a role also needs permission to manage users.',
+          '"Waiting for me" lists the requests nobody has taken, and those you started. Approving a role also needs permission to manage users. Approving a project needs you to be able to open it yourself.',
           "Nobody can decide their own request, or give a permission they don't have.",
+        ],
+      },
+      {
+        title: 'Projects and teams',
+        text: [
+          'A role decides which pages open. A project decides which shared datasets you see there. You need both.',
+          'Access to a project is given to a user or to a whole team, under Project Access. Someone who joins a team can open its projects, and loses that when they leave the team or the team is deactivated.',
+          'A file you upload never joins a project. Only your account sees it.',
         ],
       },
       {
@@ -215,6 +224,7 @@ export const GUIDES: Guide[] = [
         needs: 'users.manage',
         text: [
           'Under Users, "Add user" makes an account with a temporary password, shown once. Pass it on yourself, because the app sends no email.',
+          'A new user opens no shared dataset until they, or a team they are in, get access to a project.',
           'A user is never deleted, because the history refers to them. Deactivating one ends all their sessions at once.',
         ],
       },

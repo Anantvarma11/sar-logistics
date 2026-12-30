@@ -18,7 +18,7 @@ function kpiItems(section: NonNullable<Home['kpis']>): Item[] {
     return ['Revenue', 'Gross profit', 'Margin', 'Total shipments', 'Data quality'].map((label) => ({
       label,
       value: 'Unavailable',
-      detail: 'No dataset yet',
+      detail: 'No dataset available',
       to: '/data-hub',
     }))
   const { kpis, rows_received, quality_score_pct } = section.data

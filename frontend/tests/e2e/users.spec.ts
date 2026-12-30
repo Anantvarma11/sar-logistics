@@ -1,47 +1,11 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
-import { person, signIn } from './helpers'
-
-const OWN_PASSWORD = 'a much better sentence'
-
-/** Adds someone through the page and returns the temporary password it showed. */
-async function addPerson(page: Page, name: string, username: string, role: string) {
-  await page.goto('/settings/access/users')
-  await page.getByRole('button', { name: 'Add user' }).click()
-  const drawer = page.getByRole('dialog', { name: 'Add user' })
-  await drawer.getByLabel('Display name').fill(name)
-  await drawer.getByLabel('Username').fill(username)
-  await drawer.getByRole('checkbox', { name: role }).check()
-  await drawer.getByRole('button', { name: 'Add user' }).click()
-  const password = await drawer.getByLabel('Temporary password').innerText()
-  await drawer.getByRole('button', { name: 'Done' }).click()
-  await expect(drawer).toHaveCount(0)
-  return password
-}
-
-/** Signs in on another device. */
-async function elsewhere(browser: Browser, username: string, password: string) {
-  const page = await (await browser.newContext()).newPage()
-  await page.goto('/login')
-  await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  return page
-}
+import { expect, test, type Page } from '@playwright/test'
+import { addPerson, chooseOwnPassword, elsewhere, OWN_PASSWORD, person, signIn } from './helpers'
 
 async function openUser(page: Page, name: string) {
   await page.getByRole('button', { name }).click()
   const drawer = page.getByRole('dialog', { name })
   await drawer.getByRole('list', { name: 'Permissions' }).waitFor()
   return drawer
-}
-
-async function chooseOwnPassword(page: Page, temporary: string) {
-  await expect(page.getByRole('heading', { name: 'Choose your own password' })).toBeVisible()
-  await page.getByLabel('Current password').fill(temporary)
-  await page.getByLabel('New password', { exact: true }).fill(OWN_PASSWORD)
-  await page.getByLabel('Repeat the new password').fill(OWN_PASSWORD)
-  await page.getByRole('button', { name: 'Change password' }).click()
-  await page.getByRole('navigation', { name: 'Main' }).waitFor()
 }
 
 test('an account from its first day to its last', async ({ page, browser }) => {
