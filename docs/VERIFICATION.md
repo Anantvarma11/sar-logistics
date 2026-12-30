@@ -68,3 +68,31 @@ Local checks on 31 December 2026, 02:37 IST, at commit `f49ecca`.
 - Import the SAR workbook into the live database, only after every deferred login check has passed.
 - On the live URL, a signed-out request for its records, quality report and CSV returns 401.
 - Upload a file through the hosted app.
+
+## Phase 3: Dashboard
+
+Local checks on 31 December 2026, 03:07 IST, at commit `4688719`.
+
+| Check | Command | Result |
+|---|---|---|
+| All backend tests, with the private workbook present | `uv run pytest` | 210 passed |
+| Filter consistency: 25 random filter sets for each of 3 files, where cards, zones, zone codes, salespeople, months, branches, trade lanes and the job list must agree | `tests/test_dashboard.py` | Passed, part of the 210 |
+| Unauthorized-access tests, which include `/dashboard` and `/shipments` automatically | `tests/test_access.py` | 8 passed, part of the 210 |
+| Frontend unit tests, types and build | `vitest`, `tsc`, `vite build` | 38 passed, no errors |
+| Browser flows with fictional files, including sidebar and Dashboard contrast in both themes | `npx playwright test` | 16 passed |
+| A1 to A9 on screen with the private workbook, signed in through the login page | private script, throwaway account and database | 58 of 58 checks passed, 29 in each theme |
+| Phase 2 on-screen checks again | private script | All passed |
+| Independent check of the running local API | `python scripts/verify_totals.py --api` | 413 figures compared, 0 different |
+| The same check after adding one paisa to one job in the throwaway database | same command | Failed, 14 figures named |
+| Fresh clone, without private files: backend | `uv run pytest` | 199 passed, 11 skipped |
+| Fresh clone: unit tests, build and browser flows | `vitest`, `vite build`, `playwright` | 38 passed, built, 16 passed |
+| Private words in files and history | private search script | 0 matches |
+| Workbook SHA-256 | `shasum -a 256` | Unchanged |
+
+The 11 skipped tests need the private workbook. They ran and passed where it is present. The fresh clone includes the Phase 2
+code, which had not been checked that way before.
+
+**Deferred, not passed**, in addition to the lists above:
+
+- `verify_totals.py --api` against the live URL.
+- On the live URL, a signed-out request for `/api/dashboard` and `/api/shipments` returns 401.

@@ -90,3 +90,13 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   page".
 - **Evidence:** `currency_source` in `backend/app/reporting/batches.py`, checked in
   `test_a_rule_that_could_not_run_is_not_reported_as_finding_nothing` and `test_upload_problems_are_explained`.
+
+### 6. All on-screen checks passed while a column was cut off (31 December 2026)
+
+- **What the AI produced:** a Dashboard and a browser script that checked it with the private workbook. All 58 checks
+  passed, including "KPIs, zone ranking and exception counts are visible without scrolling".
+- **How it was noticed:** by looking at the screenshots afterwards. The last column of the zone ranking ran past the edge
+  of its box. The check had only measured the box, not whether the table fitted inside it.
+- **Correction:** the layout was changed so that the whole table fits, and the check now fails if any column is hidden.
+- **Prompt:** "KPIs, zone ranking and exception counts must be visible at 1440 x 900 without scrolling."
+- **Evidence:** the `scrollWidth` check in `frontend/tests/e2e/dashboard.spec.ts`.

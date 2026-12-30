@@ -2,8 +2,8 @@
 
 A dashboard, a data quality report and an enquiry tracker for SAR's weekly sales and operations review.
 
-**Status:** login, the data pipeline and the Data Hub (data quality report) work locally. The dashboard and the enquiry
-tracker are not built yet, and nothing is deployed.
+**Status:** login, the data pipeline, the Data Hub (data quality report) and the Dashboard work locally. The enquiry
+tracker is not built yet, and nothing is deployed.
 
 ## Run it from a fresh clone
 
@@ -41,8 +41,21 @@ cd frontend && npx playwright install chromium && npm run test:e2e    # complete
 ```
 
 Tests that need the private workbook are reported as skipped when it isn't there.
-`scripts/verify_totals.py` recalculates every total without using any of the app's code.
+`scripts/verify_totals.py` recalculates every total without using any of the app's code. With `--api <url>` it also signs
+in and compares what the running app answers.
 [docs/VERIFICATION.md](docs/VERIFICATION.md) records what was checked and when.
+
+## Dashboard
+
+Every figure comes from one list of cleaned jobs. One function applies the filters to it and one function adds it up, so the
+cards, rankings, charts and job lists can't disagree. Clicking a zone, salesperson, trade lane, month or exception lists the
+jobs behind it.
+
+- **GP %** is total gross profit divided by total revenue. It is never an average of percentages.
+- **Jobs without a salesperson** are counted in the totals and shown apart. They are not ranked.
+- **"Checked" and "Cannot be checked"** are separate. A check that ran and found nothing shows 0. A check whose columns are
+  missing names them and shows no number.
+- **A filter whose column is missing** is disabled with the reason, and the API refuses it instead of ignoring it.
 
 ## Data quality
 
@@ -74,3 +87,7 @@ SAR should confirm these. The first three don't change any figure in the supplie
 7. **Cancelled jobs**, when a file has a status column, are included in the totals and counted separately as a question.
 8. **Direction and mode.** The supplied workbook has neither column. Its FCL and LCL types and its Indian ports of origin
    suggest sea exports, but that is only an inference, so it isn't written into the data.
+9. **Unpaid for more than 60 days** is counted to the latest date in the file, not to today, because the file is a snapshot.
+   The date is shown next to the count. A job with an invoice or payment date that can't be read is not judged, and the page
+   says how many there are.
+10. **Origin and destination** inside one trade lane column are shown as "Combined", and the codes are not split or corrected.
