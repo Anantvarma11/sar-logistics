@@ -7,18 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.core.text import clean_line
 from app.crm.stages import FollowUp, Stage
-
-
-def clean_line(value: str) -> str:
-    """One line of text without extra spaces. Postgres can't store some control characters."""
-    value = " ".join(value.split())
-    if not value:
-        raise ValueError("This can't be empty.")
-    if not value.isprintable():
-        raise ValueError("This contains characters that can't be saved.")
-    return value
-
 
 Line = Annotated[str, Field(max_length=120), AfterValidator(clean_line)]
 Volume = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]

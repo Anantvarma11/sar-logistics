@@ -139,6 +139,41 @@ class AccessRequest(Base):
     decided_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
+class SupportRequest(Base):
+    __tablename__ = "support_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "category in ('data', 'access', 'problem', 'suggestion')", name="ck_support_category"
+        ),
+        CheckConstraint("status in ('open', 'in_progress', 'resolved')", name="ck_support_status"),
+        Index("ix_support_requests_requester", "requester_user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    requester_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    category: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    related_page: Mapped[str | None] = mapped_column(Text)  # an address in this app, without data
+    status: Mapped[str] = mapped_column(Text, server_default="open", default="open")
+    assigned_to_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp)
+    resolved_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+    __table_args__ = (Index("ix_support_messages_request", "request_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("support_requests.id", ondelete="CASCADE")
+    )
+    author_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
 

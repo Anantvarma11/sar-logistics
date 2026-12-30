@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.access.permissions import PERMISSIONS
-from app.crm.schemas import clean_line
+from app.core.text import clean_line, message_of
 
 
 def known_permission(value: str) -> str:
@@ -166,20 +166,6 @@ class EffectOut(BaseModel):
     people: int
     gained: dict[str, int]
     lost: dict[str, int]
-
-
-def message_of(shortest: int):
-    """A few sentences. Line breaks are kept, and the page shows them as plain text."""
-
-    def check(value: str) -> str:
-        value = "\n".join(" ".join(line.split()) for line in value.strip().splitlines())
-        if not value.replace("\n", "").isprintable():
-            raise ValueError("This contains characters that can't be saved.")
-        if len(value) < shortest:
-            raise ValueError(f"Write at least {shortest} characters.")
-        return value
-
-    return AfterValidator(check)
 
 
 Reason = Annotated[str, Field(max_length=500), message_of(10)]

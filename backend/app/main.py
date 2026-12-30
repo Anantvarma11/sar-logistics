@@ -2,7 +2,18 @@
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from app.api import access, auth, batches, dashboard, enquiries, health, home, profile, requests
+from app.api import (
+    access,
+    auth,
+    batches,
+    dashboard,
+    enquiries,
+    health,
+    home,
+    profile,
+    requests,
+    support,
+)
 from app.auth.dependencies import require_user
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -33,6 +44,7 @@ def create_app() -> FastAPI:
     private.include_router(access.router)
     private.include_router(requests.router)
     private.include_router(profile.router)
+    private.include_router(support.router)
     private.include_router(batches.router)
     private.include_router(dashboard.router)
     private.include_router(enquiries.router)
