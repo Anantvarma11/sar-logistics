@@ -1,0 +1,20 @@
+# Local development only. Production uses a hosted Postgres.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sar
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: sar_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts/create_test_db.sql:/docker-entrypoint-initdb.d/create_test_db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sar -d sar_dev"]
+      interval: 2s
+      retries: 20
+
+volumes:
+  db-data:
