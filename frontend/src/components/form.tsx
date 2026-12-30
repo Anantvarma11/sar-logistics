@@ -1,4 +1,4 @@
-import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
 import { ApiError } from '@/api/client'
 
@@ -62,20 +62,35 @@ export function FormError({ error }: { error: Error | null }) {
   )
 }
 
-export const confirmLeaving = () => window.confirm('Leave without saving? Your changes will be lost.')
+export interface Unsaved {
+  /** True once something was typed and not saved. */
+  has: boolean
+  mark: () => void
+  clear: () => void
+  /** Whether it is fine to close: nothing to lose, or the visitor agreed to lose it. */
+  mayLeave: () => boolean
+}
 
 /** Asks before a link, the Back button or closing the tab throws away what was typed. */
-export function useLeaveWarning(hasChanges: boolean) {
-  const blocker = useBlocker(hasChanges)
+export function useUnsaved(): Unsaved {
+  const [has, setHas] = useState(false)
+  // Read at the moment of leaving. State alone would still be old right after a save.
+  const now = useRef(false)
+  const set = (value: boolean) => {
+    now.current = value
+    setHas(value)
+  }
+  const mayLeave = () => {
+    if (now.current && !window.confirm('Leave without saving? Your changes will be lost.')) return false
+    set(false)
+    return true
+  }
+  useBlocker(() => !mayLeave())
   useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (confirmLeaving()) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
-  useEffect(() => {
-    if (!hasChanges) return
+    if (!has) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [hasChanges])
+  }, [has])
+  return { has, mark: () => set(true), clear: () => set(false), mayLeave }
 }

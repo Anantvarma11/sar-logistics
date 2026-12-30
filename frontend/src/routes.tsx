@@ -15,6 +15,8 @@ import { HelpCenterPage } from '@/pages/settings/HelpCenterPage'
 import { PlannedPage } from '@/pages/settings/PlannedPage'
 import { RolesPage } from '@/pages/settings/RolesPage'
 import { UsersPage } from '@/pages/settings/UsersPage'
+import { ProfilePage } from '@/pages/ProfilePage'
+import { AccessRequestsPage } from '@/pages/settings/AccessRequestsPage'
 import { UploadPage } from '@/pages/UploadPage'
 
 const notFound = {
@@ -70,6 +72,7 @@ export const routes: RouteObject[] = [
               </Needs>
             ),
           },
+          { path: 'profile', element: <ProfilePage /> },
           {
             path: 'settings',
             element: <SettingsLayout />,
@@ -78,6 +81,7 @@ export const routes: RouteObject[] = [
               { path: 'appearance', element: <AppearancePage /> },
               { path: 'access/users', element: <UsersPage /> },
               { path: 'access/roles', element: <RolesPage /> },
+              { path: 'access/requests', element: <AccessRequestsPage /> },
               { path: 'help/center', element: <HelpCenterPage /> },
               ...settingsLinks
                 .filter((link) => link.planned)

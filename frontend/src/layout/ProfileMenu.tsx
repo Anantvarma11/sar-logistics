@@ -45,10 +45,9 @@ export function ProfileMenu() {
       >
         <p className="font-semibold">{user?.display_name}</p>
         <ThemeSwitch />
-        <UnavailableItem
-          label="My Profile"
-          reason={user?.is_shared ? 'Not available: several people share this account' : 'Planned'}
-        />
+        <Link to="/profile" className="block hover:underline">
+          My Profile
+        </Link>
         <UnavailableItem label="Support" reason="Not available: no support desk is connected" />
         <Link to="/settings/help/center" className="block hover:underline">
           Help

@@ -13,7 +13,7 @@ import {
 } from '@/api/access'
 import type { Permission } from '@/api/auth'
 import { Drawer } from '@/components/Drawer'
-import { Field, fieldProblems, FormError, inputLook, TextField, useLeaveWarning } from '@/components/form'
+import { Field, fieldProblems, FormError, inputLook, TextField, useUnsaved } from '@/components/form'
 import { Button, Card, Tag } from '@/components/ui'
 import { plural } from '@/lib/format'
 
@@ -28,15 +28,14 @@ export function RoleDrawer({ list, role, onClose }: { list: RoleList; role?: Rol
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
   const [chosen, setChosen] = useState<Permission[]>(role?.permissions ?? [])
-  const [hasChanges, setChanges] = useState(false)
+  const unsaved = useUnsaved()
   const [problem, setProblem] = useState('')
   const preview = useMutation({ mutationFn: (permissions: Permission[]) => previewRole(role!.id, permissions) })
   const save = useAccessChange((form: RoleForm) => (role ? editRole(role.id, form) : addRole(form)))
   const problems = fieldProblems(save.error)
-  useLeaveWarning(hasChanges)
 
   function changed() {
-    setChanges(true)
+    unsaved.mark()
     setProblem('')
     // An effect worked out for other permissions must not stay on screen.
     preview.reset()
@@ -51,7 +50,7 @@ export function RoleDrawer({ list, role, onClose }: { list: RoleList; role?: Rol
       { name, description, permissions: chosen },
       {
         onSuccess: () => {
-          setChanges(false)
+          unsaved.clear()
           onClose()
         },
       },
@@ -61,7 +60,7 @@ export function RoleDrawer({ list, role, onClose }: { list: RoleList; role?: Rol
   const isPending = preview.isPending || save.isPending
   const next = !role ? 'Create role' : preview.data ? 'Save role' : 'Check the effect'
   return (
-    <Drawer title={role ? `Edit ${role.name}` : 'Create role'} hasChanges={hasChanges} onClose={onClose}>
+    <Drawer title={role ? `Edit ${role.name}` : 'Create role'} unsaved={unsaved} onClose={onClose}>
       <form onSubmit={submit} onChange={changed} className="space-y-4">
         <TextField
           name="name"
@@ -101,7 +100,7 @@ export function RoleDrawer({ list, role, onClose }: { list: RoleList; role?: Rol
         {preview.data && <Effect effect={preview.data} permissions={list.permissions} />}
         <FormError error={problem ? new Error(problem) : (preview.error ?? save.error)} />
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={() => unsaved.mayLeave() && onClose()}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={isPending}>
             {isPending ? 'Working…' : next}
           </Button>

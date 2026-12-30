@@ -24,10 +24,17 @@ export interface HistoryEvent {
   details: Record<string, unknown> | null
 }
 
+export interface HeldPermission {
+  key: Permission
+  area: string
+  label: string
+  from_roles: string[]
+}
+
 export interface UserDetail extends UserRow {
   created_at: string
   must_change_password: boolean
-  permissions: { key: Permission; area: string; label: string; from_roles: string[] }[]
+  permissions: HeldPermission[]
   active_sessions: number
   events: HistoryEvent[]
   contact_email: string | null

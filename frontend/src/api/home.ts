@@ -13,6 +13,7 @@ export interface AttentionItem {
     | 'held'
     | 'negative_margin'
     | 'due_today'
+    | 'requests'
     | 'no_salesperson'
     | 'no_customer'
     | 'question'

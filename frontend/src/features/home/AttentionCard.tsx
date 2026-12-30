@@ -17,6 +17,7 @@ const LINE: Record<Exclude<AttentionItem['kind'], 'question'>, { label: string; 
   held: { label: 'Jobs on hold, left out of the totals', to: '/data-hub?tab=records&row_status=held' },
   negative_margin: { label: 'Jobs with a negative margin', to: '/dashboard?jobs=negative_margin' },
   due_today: { label: 'Follow-ups due today', to: '/crm?view=today' },
+  requests: { label: 'Access requests waiting for you', to: '/settings/access/requests' },
   no_salesperson: { label: 'Jobs with no salesperson', to: '/dashboard?jobs=no_salesperson' },
   no_customer: { label: 'Jobs with no customer', to: '/dashboard?jobs=no_customer' },
   corrections: { label: 'Corrections to send to branches', to: '/data-hub?tab=corrections' },

@@ -110,3 +110,15 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   clock when the record is written.
 - **Prompt:** "Record gates in `docs/VERIFICATION.md` and real AI mistakes in `AI_LOG.md` as they happen."
 - **Evidence:** the commit that adds this entry, compared with the two commits before it.
+
+### 8. Two form faults that only a real browser showed (31 December 2026)
+
+- **What the AI produced:** forms for adding a user and asking for access. The API refused a job title left blank, because a
+  browser sends an empty text and not "nothing". After a request was sent, the page still asked "Leave without saving?",
+  because the flag for unsaved changes was cleared a moment too late.
+- **How it was noticed:** the backend tests passed, since they never sent a blank box. The browser tests for a whole visit
+  failed on both.
+- **Correction:** the API saves a blank optional box as "Not set". One shared hook now holds the flag and clears it at once.
+- **Prompt:** "Add user: display name, username, job title, roles", and "Warn before leaving a form with unsaved changes."
+- **Evidence:** `test_boxes_left_blank_are_saved_as_not_set`, `useUnsaved` in `frontend/src/components/form.tsx`, and
+  `frontend/tests/e2e/requests.spec.ts`.

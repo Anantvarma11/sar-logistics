@@ -27,7 +27,7 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
     links: [
       { to: 'access/users', label: 'Users' },
       { to: 'access/roles', label: 'Roles & Permissions' },
-      { to: 'access/requests', label: 'Access Requests', planned: true },
+      { to: 'access/requests', label: 'Access Requests' },
       { to: 'access/projects', label: 'Project Access', planned: true },
     ],
   },

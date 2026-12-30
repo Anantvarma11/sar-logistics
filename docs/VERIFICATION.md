@@ -198,3 +198,21 @@ The browser tests found one real fault: a job title or email left blank was refu
 The server now saves it as "Not set", and a backend test covers it.
 
 **Older tests changed:** none in what they check. `tests/e2e/access.spec.ts` takes one helper from the shared file.
+
+## E4: My Profile and access requests
+
+31 December 2026, 04:44 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 348 passed |
+| Every allowed and refused move, two people deciding at once, one's own request, an approval that would break a rule, access right after approval, and limits on shared accounts | Passed, part of the 348 |
+| Migration up, down and up again on a copy of the local database | No lost rows |
+| Frontend unit tests and types | 39 passed, no errors |
+| Browser tests, including a salesperson who asks for Analyst and opens the Data Hub without signing in again | 45 passed |
+| Text contrast in both themes, and phone width, on every new page | At least 4.5 to 1, and nothing scrolls sideways |
+
+**One addition to the specified table:** `target_name` keeps the name of the role that was asked for, so an old request still
+makes sense after a custom role is deleted. A role with an open request can't be deleted.
+
+**Older tests changed:** none in what they check.
