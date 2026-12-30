@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { formatCount, formatRupees } from '../../src/lib/format'
+import { formatCount, formatDate, formatRupees } from '../../src/lib/format'
 import { fixtures, lowestContrast, readExpected, signIn } from './helpers'
 
 type Figures = [jobs: number, revenue: number, cost: number, gp: number]
@@ -66,6 +66,7 @@ test('what the file cannot answer is unavailable, and negative margin is a real 
   const cannot = page.getByRole('list', { name: 'Cannot be checked' })
   await expect(cannot.getByRole('listitem')).toHaveCount(2)
   await expect(cannot).toContainText('No status or invoice date column')
+  await expect(page.getByText(/^Latest date in the file: \d+ \w{3} \d{4}\.$/)).toBeVisible()
 
   const negative = page.getByRole('list', { name: 'Checked', exact: true }).getByRole('listitem').filter({ hasText: 'Negative margin' })
   await expect(negative).toContainText(String(expected.negative_margin))
@@ -105,6 +106,8 @@ test('a file with more columns turns on its filters, branches and payment checks
     ['Delivered with no invoice', 'delivered_no_invoice'],
   ] as const)
     await expect(checked.getByRole('listitem').filter({ hasText: label })).toHaveText(new RegExp(`${expected.exceptions[key]}$`))
+  const day = formatDate(expected.as_of)
+  await expect(page.getByText(`Latest date in the file: ${day}. Unpaid days are counted to this date.`)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Branch comparison' }).locator('tbody tr')).toHaveCount(
     Object.keys(expected.branch).length + 1,
   )

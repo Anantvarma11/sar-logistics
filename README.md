@@ -88,6 +88,6 @@ SAR should confirm these. The first three don't change any figure in the supplie
 8. **Direction and mode.** The supplied workbook has neither column. Its FCL and LCL types and its Indian ports of origin
    suggest sea exports, but that is only an inference, so it isn't written into the data.
 9. **Unpaid for more than 60 days** is counted to the latest date in the file, not to today, because the file is a snapshot.
-   The date is shown next to the count. A job with an invoice or payment date that can't be read is not judged, and the page
+   The Dashboard shows that date under "Needs attention". A job with an invoice or payment date that can't be read is not judged, and the page
    says how many there are.
 10. **Origin and destination** inside one trade lane column are shown as "Combined", and the codes are not split or corrected.

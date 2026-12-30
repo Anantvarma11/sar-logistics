@@ -42,11 +42,6 @@ export function NeedsAttention({ data, onOpen }: { data: Dashboard; onOpen: (key
           </li>
         ))}
       </ul>
-      {data.as_of && checked.some((item) => item.key === 'unpaid_over_60_days') && (
-        <p className="text-xs text-muted">
-          Unpaid days are counted to {formatDate(data.as_of)}, the latest date in the file.
-        </p>
-      )}
       {cannot.length > 0 && (
         <>
           <h3 className="mt-2 text-xs font-medium text-muted">Cannot be checked</h3>
@@ -64,6 +59,12 @@ export function NeedsAttention({ data, onOpen }: { data: Dashboard; onOpen: (key
             ))}
           </ul>
         </>
+      )}
+      {data.as_of && (
+        <p className="mt-1 border-t border-line pt-2 text-xs text-muted">
+          Latest date in the file: {formatDate(data.as_of)}.
+          {checked.some((item) => item.key === 'unpaid_over_60_days') && ' Unpaid days are counted to this date.'}
+        </p>
       )}
     </Card>
   )
