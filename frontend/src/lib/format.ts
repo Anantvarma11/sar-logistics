@@ -18,6 +18,19 @@ export function formatShort(paise: number): string {
   return formatRupees(paise)
 }
 
+/** A round amount for a chart axis, such as ₹1.5 Cr */
+export function formatAxis(paise: number): string {
+  if (paise === 0) return '₹0'
+  return formatShort(paise).replace(/\.?0+(?= |$)/, '')
+}
+
+export const formatPercent = (value: number | null) =>
+  value === null ? 'Not available' : `${value < 0 ? MINUS : ''}${Math.abs(value).toFixed(2)}%`
+
+/** A difference between two percentages, such as +1.25 pts */
+export const formatPoints = (value: number | null) =>
+  value === null ? '' : `${value > 0 ? '+' : value < 0 ? MINUS : ''}${Math.abs(value).toFixed(2)} pts`
+
 export function formatChange(paise: number): string {
   return paise > 0 ? `+${formatRupees(paise)}` : formatRupees(paise)
 }
@@ -32,6 +45,9 @@ export function formatAmount(minorUnits: number, currency: string | null): strin
 export const formatCount = (count: number) => count.toLocaleString('en-IN')
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** 2025-08 becomes Aug 2025. */
+export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`
 
 /** A calendar date, which has no time zone: 2025-08-13 becomes 13 Aug 2025. */
 export function formatDate(iso: string): string {

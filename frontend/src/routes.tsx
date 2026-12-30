@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router'
 import { EmptyState } from '@/components/ui'
 import { RequireUser } from '@/features/auth/RequireUser'
 import { AppLayout } from '@/layout/AppLayout'
+import { DashboardPage } from '@/pages/DashboardPage'
 import { DataHubPage } from '@/pages/DataHubPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
@@ -20,7 +21,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <PlaceholderPage title="Home" /> },
           { path: 'data-hub', element: <DataHubPage /> },
           { path: 'data-hub/upload', element: <UploadPage /> },
-          { path: 'dashboard', element: <PlaceholderPage title="Dashboard" /> },
+          { path: 'dashboard', element: <DashboardPage /> },
           { path: 'crm', element: <PlaceholderPage title="CRM" /> },
           { path: 'settings', element: <SettingsPage /> },
           {
