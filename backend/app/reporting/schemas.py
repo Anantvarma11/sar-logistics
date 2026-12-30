@@ -28,6 +28,7 @@ class BatchSummary(BaseModel):
     rows_held: int | None
     rows_arrived_clean: int | None
     quality_score_pct: float | None
+    currency_source: Literal["column", "headings", "confirmed"]  # how it is known to be INR
     unavailable_fields: list[NamedField]  # optional fields this file does not have
     unmapped_columns: list[str]
 

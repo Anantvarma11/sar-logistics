@@ -61,6 +61,8 @@ class CleanFile:
 def as_text(cell: Cell) -> str | None:
     if cell["t"] == "error":
         return "(Excel error)"
+    if cell["t"] == "date":
+        return cell["v"].removesuffix("T00:00:00")  # a date without a time
     return None if cell["v"] is None else str(cell["v"])
 
 

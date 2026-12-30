@@ -7,7 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.ingestion.mapping import FIELD_BY_NAME, FIELDS
+from app.ingestion.mapping import FIELD_BY_NAME, FIELDS, heading_currency
 from app.models import UploadBatch, User
 from app.reporting.schemas import BatchSummary, NamedField
 
@@ -59,8 +59,21 @@ def named(fields) -> list[NamedField]:
     return [NamedField(name=name, label=FIELD_BY_NAME[name].label) for name in fields]
 
 
+def currency_source(mapping: dict[str, str]) -> str:
+    """A file with neither a column nor a named heading is only processed if the user confirms."""
+    if "currency" in mapping:
+        return "column"
+    return "headings" if heading_currency(mapping) else "confirmed"
+
+
 def summarize(batch: UploadBatch) -> BatchSummary:
-    missing = [f.name for f in FIELDS if not f.required and f.name not in batch.available_fields]
+    source = currency_source(batch.column_mapping)
+    missing = [
+        f.name
+        for f in FIELDS
+        # The currency is known without a column of its own, so it is not unavailable.
+        if not f.required and f.name not in batch.available_fields and f.name != "currency"
+    ]
     score = None
     if batch.status == "completed":
         score = percent(batch.rows_arrived_clean, batch.rows_received, "0.1")
@@ -81,6 +94,7 @@ def summarize(batch: UploadBatch) -> BatchSummary:
         rows_held=batch.rows_held,
         rows_arrived_clean=batch.rows_arrived_clean,
         quality_score_pct=score,
+        currency_source=source,
         unavailable_fields=named(missing),
         unmapped_columns=[heading for heading in batch.headings if heading not in used],
     )

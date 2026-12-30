@@ -1,4 +1,6 @@
-"""Starts the API for browser tests on its own empty database, with one throwaway account.
+"""Starts the API for browser tests on its own new database, with one throwaway account.
+
+The shared dataset is the fictional workbook, or the file named in E2E_SHARED_FILE.
 
 Run by frontend/playwright.config.ts, which passes the account in environment variables.
 """
@@ -15,6 +17,7 @@ from sqlalchemy.orm import Session
 
 BACKEND = Path(__file__).parents[1]
 DATABASE = "sar_e2e"
+FIXTURE = BACKEND.parent / "data/fixtures/workbook_fixture.xlsx"
 
 
 def main() -> None:
@@ -32,7 +35,9 @@ def main() -> None:
     from app.core.settings import to_psycopg_url
     from app.main import app
     from app.models import User
+    from app.pipeline import ImportRequest, import_file
 
+    shared = Path(os.environ.get("E2E_SHARED_FILE") or FIXTURE)
     with make_engine(to_psycopg_url(test_url)).connect() as connection:
         connection = connection.execution_options(isolation_level="AUTOCOMMIT")
         connection.execute(text(f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)"))
@@ -50,6 +55,7 @@ def main() -> None:
             )
         )
         db.commit()
+        import_file(db, ImportRequest(shared.read_bytes(), shared.name, None), utc_now())
     uvicorn.run(app, host="127.0.0.1", port=8001, access_log=False)
 
 

@@ -105,6 +105,7 @@ def test_a_rule_that_could_not_run_is_not_reported_as_finding_nothing(
     assert others["R16"]["status"] == "unavailable"
     names = [field["name"] for field in others["R16"]["missing_fields"]]
     assert names == ["invoice_date", "payment_date"]
+    assert report["batch"]["currency_source"] == "headings"
     unavailable = {field["name"] for field in report["batch"]["unavailable_fields"]}
     assert {"branch", "mode", "direction", "invoice_date", "payment_date", "status"} <= unavailable
     assert any("branch" in q["question"] for q in report["open_questions"])
@@ -272,6 +273,7 @@ def test_preview_suggests_a_mapping_and_saves_nothing(signed_in: TestClient, db:
     assert body["currency_is_named"] and body["suggested_date_basis"] == "shipment_date"
     assert body["rows_found"] == 201
     assert [row["row_number"] for row in body["sample_rows"]] == list(range(2, 12))
+    assert not any("T00:00" in (v or "") for row in body["sample_rows"] for v in row["values"])
     assert db.scalar(select(func.count()).select_from(UploadBatch)) == 0
 
 
@@ -321,7 +323,9 @@ def test_upload_problems_are_explained(signed_in: TestClient, db: Session) -> No
     no_currency = {field: column for field, column in CSV_MAPPING.items() if field != "currency"}
     response = upload(signed_in, mapping=no_currency)
     assert response.json()["error"]["code"] == "currency_unconfirmed"
-    assert upload(signed_in, mapping=no_currency, amounts_are_inr="true").status_code == 201
+    confirmed = upload(signed_in, mapping=no_currency, amounts_are_inr="true")
+    assert confirmed.status_code == 201
+    assert confirmed.json()["batch"]["currency_source"] == "confirmed"
 
     def send(name: str, content: bytes) -> int:
         files = {"file": (name, content)}
