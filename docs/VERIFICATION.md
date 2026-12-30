@@ -47,3 +47,24 @@ Local checks on 31 December 2026, 02:03 IST, at commit `30879ac`.
 | Workbook SHA-256 | `shasum -a 256` | Unchanged |
 
 The 5 skipped tests need the private workbook. They ran and passed where it is present.
+
+## Phase 2: Data Hub
+
+Local checks on 31 December 2026, 02:37 IST, at commit `f49ecca`.
+
+| Check | Command | Result |
+|---|---|---|
+| All backend tests, with the private workbook present | `uv run pytest` | 180 passed |
+| Unauthorized-access tests, which include every new endpoint automatically | `tests/test_access.py` | 8 passed, part of the 180 |
+| Frontend unit tests, types and build | `vitest`, `tsc`, `vite build` | 27 passed, no errors |
+| Browser flows with fictional files | `npx playwright test` | 6 passed |
+| B1 to B4 and U1 on screen with the private workbook, signed in through the login page | private script, throwaway account and database | 28 of 28 checks passed |
+| Independent check of the private workbook | `python scripts/verify_totals.py` | 210 figures compared, 0 different |
+| Private words in files and history | private search script | 0 matches |
+| Workbook SHA-256 | `shasum -a 256` | Unchanged |
+
+**Deferred, not passed**, in addition to the Phase 0 list:
+
+- Import the SAR workbook into the live database, only after every deferred login check has passed.
+- On the live URL, a signed-out request for its records, quality report and CSV returns 401.
+- Upload a file through the hosted app.

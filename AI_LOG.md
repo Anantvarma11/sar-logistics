@@ -19,6 +19,14 @@ out of this repository because it contains figures from the source workbook.
 The first look at the data had been a quick automatic pass. This prompt led to the second pass that found the issues
 described in mistake 2.
 
+### 3. Deciding how uncertain data is treated (31 December 2026)
+
+> I accept your three choices (blank currency held, blank required fields under R15, the R12 gap limit). Record them in
+> the README as assumptions, and show held jobs and the reason in the Data Hub, so nothing disappears silently.
+
+Claude had listed three choices the specification left open instead of making them quietly. This answer turned them into
+documented assumptions, and led to the "Left out of the totals" section of the Data Hub.
+
 ## Mistakes the AI made
 
 Mistakes 1 and 2 come from an automatic first pass that ran when the files were uploaded, before any prompt was written
@@ -69,3 +77,16 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **Prompt:** the instruction to start Phase 1, given after Phase 0 was accepted: "If the local Phase 0 checks still
   pass, start Phase 1 (pipeline and verification) without waiting."
 - **Evidence:** `backend/tests/test_normalization.py` has only invented amounts, in every commit.
+
+### 5. A known currency shown as "Unavailable" (31 December 2026)
+
+- **What the AI produced:** the Data Hub listed every optional column the file lacks as "Unavailable", including
+  Currency. The supplied workbook has no currency column, but its headings say "(INR)", so its currency is known.
+- **How it was noticed:** by looking at screenshots of the page. All tests passed, because none asked the question.
+- **Correction:** the page now says where the currency comes from: a column, the headings, or the person who uploaded
+  the file. The same look at the screens found that filtering records to an amount problem left the amount columns out of
+  view, so they moved next to the date.
+- **Prompt:** the request to check the Data Hub "in a real browser with the SAR workbook, signed in through the login
+  page".
+- **Evidence:** `currency_source` in `backend/app/reporting/batches.py`, checked in
+  `test_a_rule_that_could_not_run_is_not_reported_as_finding_nothing` and `test_upload_problems_are_explained`.
