@@ -1,9 +1,25 @@
 """SQLAlchemy tables."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import CHAR, CheckConstraint, DateTime, ForeignKey, Index, Text, true
+from sqlalchemy import (
+    CHAR,
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+    true,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -49,3 +65,135 @@ class LoginAttempt(Base):
     client_key: Mapped[str] = mapped_column(Text)
     succeeded: Mapped[bool]
     attempted_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class UploadBatch(Base):
+    """One processed file. A batch never changes after processing."""
+
+    __tablename__ = "upload_batches"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('processing', 'completed', 'failed')", name="ck_batches_status"
+        ),
+        CheckConstraint(
+            "date_basis in ('shipment_date', 'booking_date')", name="ck_batches_date_basis"
+        ),
+        # One completed copy for each file, set of choices, version and owner.
+        Index(
+            "uq_batches_completed_copy",
+            func.coalesce(
+                text("owner_user_id"), text("'00000000-0000-0000-0000-000000000000'::uuid")
+            ),
+            "file_sha256",
+            "mapping_hash",
+            "pipeline_version",
+            unique=True,
+            postgresql_where=text("status = 'completed'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    # Empty for the shared SAR dataset, which is loaded from the command line.
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    file_name: Mapped[str] = mapped_column(Text)
+    file_sha256: Mapped[str] = mapped_column(CHAR(64))
+    sheet_name: Mapped[str | None] = mapped_column(Text)
+    column_mapping: Mapped[dict[str, str]] = mapped_column(JSONB)
+    mapping_hash: Mapped[str] = mapped_column(CHAR(64))
+    date_basis: Mapped[str] = mapped_column(Text)
+    available_fields: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    pipeline_version: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    error_message: Mapped[str | None] = mapped_column(Text)
+    rows_received: Mapped[int | None]
+    rows_accepted: Mapped[int | None]
+    rows_excluded: Mapped[int | None]
+    rows_held: Mapped[int | None]
+    rows_arrived_clean: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    completed_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class RawRecord(Base):
+    """A row exactly as it was in the file, saved before anything is cleaned."""
+
+    __tablename__ = "raw_records"
+    __table_args__ = (UniqueConstraint("batch_id", "row_number"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("upload_batches.id", ondelete="CASCADE"))
+    row_number: Mapped[int]
+    cells: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class Shipment(Base):
+    """The clean version of one raw row. Excluded and held rows are kept too."""
+
+    __tablename__ = "shipments"
+    __table_args__ = (
+        CheckConstraint(
+            "row_status in ('accepted', 'excluded', 'held')", name="ck_shipments_row_status"
+        ),
+        CheckConstraint(
+            "gp_paise is null or gp_paise = revenue_paise - cost_paise", name="ck_shipments_gp"
+        ),
+        Index("ix_shipments_batch_status", "batch_id", "row_status"),
+        Index("ix_shipments_batch_date", "batch_id", "job_date"),
+        Index("ix_shipments_batch_job", "batch_id", "job_no"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("upload_batches.id", ondelete="CASCADE"))
+    raw_record_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("raw_records.id", ondelete="CASCADE"), unique=True
+    )
+    row_status: Mapped[str] = mapped_column(Text)
+    job_no: Mapped[str | None] = mapped_column(Text)
+    job_date: Mapped[date | None]
+    zone: Mapped[str | None] = mapped_column(Text)
+    zone_code: Mapped[str | None] = mapped_column(Text)
+    city: Mapped[str | None] = mapped_column(Text)
+    branch: Mapped[str | None] = mapped_column(Text)
+    salesperson: Mapped[str | None] = mapped_column(Text)
+    customer: Mapped[str | None] = mapped_column(Text)
+    trade_lane: Mapped[str | None] = mapped_column(Text)
+    origin: Mapped[str | None] = mapped_column(Text)
+    destination: Mapped[str | None] = mapped_column(Text)
+    mode: Mapped[str | None] = mapped_column(Text)
+    direction: Mapped[str | None] = mapped_column(Text)
+    shipment_type: Mapped[str | None] = mapped_column(Text)
+    containers: Mapped[Decimal | None] = mapped_column(Numeric)
+    currency: Mapped[str | None] = mapped_column(Text)
+    revenue_paise: Mapped[int | None] = mapped_column(BigInteger)
+    cost_paise: Mapped[int | None] = mapped_column(BigInteger)
+    gp_paise: Mapped[int | None] = mapped_column(BigInteger)
+    gp_supplied_paise: Mapped[int | None] = mapped_column(BigInteger)
+    invoice_date: Mapped[date | None]
+    payment_date: Mapped[date | None]
+    status: Mapped[str | None] = mapped_column(Text)
+
+
+class DataIssue(Base):
+    __tablename__ = "data_issues"
+    __table_args__ = (
+        CheckConstraint(
+            "action in ('fixed', 'excluded', 'flagged', 'held')", name="ck_issues_action"
+        ),
+        Index("ix_issues_batch_rule", "batch_id", "rule_code"),
+        Index("ix_issues_raw_record", "raw_record_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("upload_batches.id", ondelete="CASCADE"))
+    # Empty when the issue is about the whole file.
+    raw_record_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("raw_records.id", ondelete="CASCADE")
+    )
+    rule_code: Mapped[str] = mapped_column(Text)
+    field: Mapped[str | None] = mapped_column(Text)
+    raw_value: Mapped[str | None] = mapped_column(Text)
+    clean_value: Mapped[str | None] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    needs_source_fix: Mapped[bool]
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
