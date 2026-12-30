@@ -96,3 +96,32 @@ code, which had not been checked that way before.
 
 - `verify_totals.py --api` against the live URL.
 - On the live URL, a signed-out request for `/api/dashboard` and `/api/shipments` returns 401.
+
+## Phase 4: CRM, and Home
+
+Local checks on 31 December 2026, 03:31 IST, on the code at commit `d6ec9ee`.
+
+| Check | Command | Result |
+|---|---|---|
+| All backend tests, with the private workbook present | `uv run pytest` | 273 passed |
+| Every pair of stages: 3 moves accepted, 13 rejected | `tests/test_crm.py` | Passed, part of the 273 |
+| Two people moving the same enquiry at once: one succeeds and the other is told it changed | `tests/test_crm.py` | Passed, part of the 273 |
+| Follow-ups at 23:59 and 00:01 India time | `tests/test_crm.py` | Passed, part of the 273 |
+| Unauthorized-access tests, which include every CRM and Home endpoint automatically | `tests/test_access.py` | 8 passed, part of the 273 |
+| Frontend unit tests, types and build | `vitest`, `tsc`, `vite build` | 38 passed, no errors |
+| Browser flows with fictional files, in both themes and at phone width | `npx playwright test` | 23 passed |
+| C1 to C4 on screen, including after closing and reopening the browser, and Home against the Data Hub, Dashboard and CRM | private script, throwaway account and database | 34 of 34 checks passed |
+| Phase 2 and Phase 3 on-screen checks again | private scripts | All passed, 58 of 58 for the Dashboard |
+| Independent check of the running local API | `python scripts/verify_totals.py --api` | 413 figures compared, 0 different |
+| Fresh clone, without private files: backend | `uv run pytest` | 261 passed, 12 skipped |
+| Fresh clone: unit tests, build and browser flows | `vitest`, `vite build`, `playwright` | 38 passed, built, 23 passed |
+| Private words in files and history | private search script | 0 matches |
+| Workbook SHA-256 | `shasum -a 256` | Unchanged |
+
+The 12 skipped tests need the private workbook. They ran and passed where it is present.
+
+**Deferred, not passed**, in addition to the lists above:
+
+- C1 to C4 on the live URL, including after closing and reopening the browser.
+- On the live URL, a signed-out request for `/api/enquiries` and `/api/home` returns 401.
+- Home figures on the live URL match its Data Hub, Dashboard and CRM pages.
