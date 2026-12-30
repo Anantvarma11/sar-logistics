@@ -259,3 +259,29 @@ after a link was chosen. It now closes.
 - `users.spec.ts`: three helpers moved to `helpers.ts`. No check changed.
 
 Two browser tests change what every account sees, so they run after the others, in `projects.alone.spec.ts`.
+
+## E7: Access Reviews, Company Sign-in, SSO & Security and Notifications
+
+31 December 2026, 05:24 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 399 passed |
+| A full review, lines that are blocked or already gone, my own access, and a list that changed after it was shown | Passed, part of the 399 |
+| Stricter session limits end a session that already exists, also a busy one | Passed, part of the 399 |
+| Saving the SSO draft with every other network address blocked | Passed, part of the 399 |
+| Each notice reaches only the right people, switches are respected, and a refused change leaves no notice | Passed, part of the 399 |
+| Every route as every role and signed out, with 17 new routes | Passed, part of the 399 |
+| Migration 0009 up, down and up again on a copy of the local database | No lost rows |
+| Frontend unit tests and types | 40 passed, no errors |
+| Browser tests: a review from start to CSV, limits, draft and history, notices from both sides, a reviewer who can change nothing, contrast and phone width | 61 passed |
+
+**Older tests changed:**
+
+- `settings.spec.ts`: it expected SSO & Security to say "This page isn't built yet". The page exists now, so the test
+  expects its title.
+- `test_data_hub.py`: the function against spreadsheet formulas moved to `app/core/spreadsheet.py`, because reviews use
+  it too. Only the import changed.
+- `conftest.py`: puts back the single rows for session limits and the SSO draft, as the migration does.
+
+Nothing from the "cut first" list was cut, and no page is left as "Planned".

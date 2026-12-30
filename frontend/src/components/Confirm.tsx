@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { FormError } from './form'
 import { Button, Card } from './ui'
 
@@ -10,10 +10,12 @@ interface ConfirmProps {
   isPending: boolean
   onConfirm: () => void
   onCancel: () => void
+  /** The exact changes, when there are several. */
+  children?: ReactNode
 }
 
 /** Asks once more before something that is hard to undo or that ends someone's work. */
-export function Confirm({ title, effect, error, isPending, onConfirm, onCancel }: ConfirmProps) {
+export function Confirm({ title, effect, error, isPending, onConfirm, onCancel, children }: ConfirmProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
   return (
@@ -22,6 +24,7 @@ export function Confirm({ title, effect, error, isPending, onConfirm, onCancel }
         {title}?
       </h3>
       <p>{effect}</p>
+      {children}
       <FormError error={error} />
       <div className="flex gap-2">
         <Button variant="primary" disabled={isPending} onClick={onConfirm}>

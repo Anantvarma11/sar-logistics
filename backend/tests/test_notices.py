@@ -88,6 +88,9 @@ def test_support_notices_go_to_the_other_side(
     asking.post(f"{url}/messages", json={"message": "The first one."})
     assert "Test User's support request has a new message." in texts(office)
     assert len(texts(second)) == 1  # someone else has it now
+    office.post(f"{url}/resolve")
+    asking.post(f"{url}/reopen", json={"message": "It is back."})
+    assert "Test User's support request was opened again." in texts(office)
     assert "secret" not in str(office.get(URL).json())
 
 

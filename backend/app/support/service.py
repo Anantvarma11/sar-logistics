@@ -177,7 +177,8 @@ def move(
         message = f"This request is {WORDS[request.status]}, so it can't become {WORDS[new]}."
         raise AppError(409, "support_request_changed", message, {"status": request.status})
     record(db, user, f"support.{new}", about(request), now, {"from": old, "to": new})
-    tell_the_others(db, user, request, f"is {WORDS[new]}", now)
+    what = "was opened again" if new == "open" else f"is {WORDS[new]}"
+    tell_the_others(db, user, request, what, now)
     return request
 
 

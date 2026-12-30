@@ -220,6 +220,15 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
+        title: 'Reviewing who has access',
+        needs: 'reviews.manage',
+        text: [
+          'Under Access Reviews, "New review" copies who has access now: everyone, one role or one project. Mark each line Keep, or Remove with a note.',
+          '"Complete review" first lists exactly what will change. Then all removals happen together, or none do. A removal that a rule forbids is marked Blocked, with the reason.',
+          'You can\'t decide about yourself. Those lines need another reviewer, and otherwise the report says "Not reviewed".',
+        ],
+      },
+      {
         title: 'Adding users and changing roles',
         needs: 'users.manage',
         text: [
@@ -247,7 +256,14 @@ export const GUIDES: Guide[] = [
       {
         title: 'Sessions',
         text: [
-          'You are signed out after 2 hours without activity, and after 12 hours in any case. My Profile shows how many other sessions you have, and can end them.',
+          'You are signed out after 2 hours without activity, and after 12 hours in any case, unless an administrator chose shorter limits. SSO & Security shows the limits in use. My Profile shows how many other sessions you have, and can end them.',
+        ],
+      },
+      {
+        title: 'Notices',
+        text: [
+          'The "Notices" button on Home shows how many are unread. They tell you when a request changes or needs you, and when your password, roles or account status change.',
+          'Under Notifications you can switch off the first kinds. The app sends nothing by email, SMS or WhatsApp.',
         ],
       },
       {

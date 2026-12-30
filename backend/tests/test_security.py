@@ -181,5 +181,7 @@ def test_the_history_filters_and_pages(
     assert total(first_day=today, last_day=today) == 3
     assert total(first_day=today + timedelta(days=1)) == 0
     assert total(last_day=today - timedelta(days=1)) == 0
+    assert total(first_day="0001-01-01", last_day="9999-12-30") == 3
+    assert office.get(f"{URL}/history", params={"last_day": "9999-12-31"}).status_code == 422
     assert office.get(f"{URL}/history", params={"page": 2}).json()["events"] == []
     assert office.get(f"{URL}/history", params={"first_day": "soon"}).status_code == 422

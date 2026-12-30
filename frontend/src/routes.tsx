@@ -4,19 +4,21 @@ import { Needs } from '@/features/auth/Needs'
 import { RequireUser } from '@/features/auth/RequireUser'
 import { AppLayout } from '@/layout/AppLayout'
 import { SettingsLayout } from '@/layout/SettingsLayout'
-import { settingsLinks } from '@/layout/settingsNavigation'
 import { CrmPage } from '@/pages/CrmPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DataHubPage } from '@/pages/DataHubPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
+import { AccessReviewsPage } from '@/pages/settings/AccessReviewsPage'
 import { AppearancePage } from '@/pages/settings/AppearancePage'
 import { BusinessUnitsPage } from '@/pages/settings/BusinessUnitsPage'
+import { CompanySignInPage } from '@/pages/settings/CompanySignInPage'
 import { HelpCenterPage } from '@/pages/settings/HelpCenterPage'
+import { NotificationsPage } from '@/pages/settings/NotificationsPage'
 import { OrganizationProfilePage } from '@/pages/settings/OrganizationProfilePage'
-import { PlannedPage } from '@/pages/settings/PlannedPage'
 import { ProjectAccessPage } from '@/pages/settings/ProjectAccessPage'
 import { RolesPage } from '@/pages/settings/RolesPage'
+import { SecurityPage } from '@/pages/settings/SecurityPage'
 import { TeamsPage } from '@/pages/settings/TeamsPage'
 import { UsersPage } from '@/pages/settings/UsersPage'
 import { ProfilePage } from '@/pages/ProfilePage'
@@ -84,6 +86,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to="/settings/appearance" replace /> },
               { path: 'appearance', element: <AppearancePage /> },
+              { path: 'notifications', element: <NotificationsPage /> },
               { path: 'organization/profile', element: <OrganizationProfilePage /> },
               { path: 'organization/business-units', element: <BusinessUnitsPage /> },
               { path: 'organization/teams', element: <TeamsPage /> },
@@ -91,11 +94,11 @@ export const routes: RouteObject[] = [
               { path: 'access/roles', element: <RolesPage /> },
               { path: 'access/requests', element: <AccessRequestsPage /> },
               { path: 'access/projects', element: <ProjectAccessPage /> },
+              { path: 'security/reviews', element: <AccessReviewsPage /> },
+              { path: 'security/company-sign-in', element: <CompanySignInPage /> },
+              { path: 'security/sso', element: <SecurityPage /> },
               { path: 'help', element: <HelpCenterPage /> },
               { path: 'support', element: <SupportPage /> },
-              ...settingsLinks
-                .filter((link) => link.planned)
-                .map(({ to, label }) => ({ path: to, element: <PlannedPage title={label} /> })),
               notFound,
             ],
           },

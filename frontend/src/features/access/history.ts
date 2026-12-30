@@ -39,19 +39,27 @@ const ACTIONS: Record<string, string> = {
   'project.dataset_moved': 'Dataset moved to another project',
   'samples.added': 'Sample records added',
   'samples.removed': 'Sample records removed',
+  'review.created': 'Access review started',
+  'review.completed': 'Access review completed',
+  'review.cancelled': 'Access review cancelled',
+  'security.limits_changed': 'Session limits changed',
+  'security.sso_draft_changed': 'SSO setup draft changed',
   'data.uploaded': 'File uploaded',
   'enquiry.created': 'Enquiry added',
   'enquiry.moved': 'Enquiry moved',
   'enquiry.samples_added': 'Sample enquiries added',
 }
 
+export const actionLabel = (action: string) => ACTIONS[action] ?? action
+
 const list = (value: unknown) => (Array.isArray(value) ? value.join(', ') : '')
 
 /** One line, such as "Roles changed: added Analyst". */
 export function eventText({ action, target_label, details }: HistoryEvent): string {
-  const text = ACTIONS[action] ?? action
-  const who = details?.member ?? details?.to ?? details?.from
-  if (typeof who === 'string') return `${text}: ${who}, ${target_label}`
+  const text = actionLabel(action)
+  // Who joined or left a team, or got or lost a project. In other events, "to" is a new status.
+  const who = action.startsWith('team.member') ? details?.member : (details?.to ?? details?.from)
+  if (/^(team\.member|project\.access)/.test(action)) return `${text}: ${String(who)}, ${target_label}`
   if (action !== 'user.roles_changed') return text
   const parts = [
     list(details?.added) && `added ${list(details?.added)}`,

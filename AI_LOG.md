@@ -133,3 +133,14 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   expects the time as well as the date. The other pages were searched and were right.
 - **Prompt:** "'Today' is the date in `Asia/Kolkata`."
 - **Evidence:** `frontend/src/features/org/ProjectCard.tsx` and `frontend/tests/e2e/org.spec.ts`.
+
+### 10. History lines that named a status as if it were a person (31 December 2026)
+
+- **What the AI produced:** when team and project events were added to the activity lists, the wording took the person's
+  name from a detail called "to". Request and enquiry events use the same word for a new status, so an approval would
+  have read "Access request approved: approved, Analyst".
+- **How it was noticed:** the AI saw it while reusing the function for the audit history, after it had been committed.
+  No test covered the wording.
+- **Correction:** only team and project events name a person, and a unit test now covers each kind of line.
+- **Prompt:** "Audit history for `access.view`: filters by person, action and date."
+- **Evidence:** `frontend/src/features/access/history.ts` and `frontend/tests/unit/history.test.ts`.

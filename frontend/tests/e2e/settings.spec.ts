@@ -34,7 +34,7 @@ test('the settings menu works with the keyboard, Back, a refresh and a direct li
 
   await page.goto('/settings/security/sso')
   await expect(group(page, 'Access & Security')).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText("This page isn't built yet")).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'SSO & Security' })).toBeVisible()
   await page.goto('/settings/nothing-here')
   await expect(page.getByText('Page not found')).toBeVisible()
 })

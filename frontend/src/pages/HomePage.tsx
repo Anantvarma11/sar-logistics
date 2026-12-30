@@ -10,6 +10,7 @@ import { AttentionCard } from '@/features/home/AttentionCard'
 import { CrmCard } from '@/features/home/CrmCard'
 import { KpiRow } from '@/features/home/KpiRow'
 import { OverviewCard } from '@/features/home/OverviewCard'
+import { NoticesButton } from '@/features/notices/NoticesButton'
 
 /** Everything here comes from the same services as the pages it links to. */
 export function HomePage() {
@@ -21,6 +22,7 @@ export function HomePage() {
     <>
       <PageHeader title={`Welcome, ${user?.display_name}`}>
         <div className="flex flex-wrap gap-2">
+          <NoticesButton />
           {can('data.upload') && (
             <Link to="/data-hub/upload" className={linkButton('secondary')}>
               Upload data

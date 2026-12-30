@@ -2,8 +2,6 @@ export interface SettingsLink {
   /** The address after /settings/ */
   to: string
   label: string
-  /** Not built yet. The page says so. */
-  planned?: boolean
 }
 
 export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
@@ -11,7 +9,7 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
     name: 'Personal',
     links: [
       { to: 'appearance', label: 'Appearance' },
-      { to: 'notifications', label: 'Notifications', planned: true },
+      { to: 'notifications', label: 'Notifications' },
     ],
   },
   {
@@ -34,9 +32,9 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
   {
     name: 'Access & Security',
     links: [
-      { to: 'security/reviews', label: 'Access Reviews', planned: true },
-      { to: 'security/company-sign-in', label: 'Company Sign-in', planned: true },
-      { to: 'security/sso', label: 'SSO & Security', planned: true },
+      { to: 'security/reviews', label: 'Access Reviews' },
+      { to: 'security/company-sign-in', label: 'Company Sign-in' },
+      { to: 'security/sso', label: 'SSO & Security' },
     ],
   },
   {
@@ -47,5 +45,3 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
     ],
   },
 ]
-
-export const settingsLinks = settingsGroups.flatMap((group) => group.links)

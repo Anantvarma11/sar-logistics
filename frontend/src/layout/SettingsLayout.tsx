@@ -65,14 +65,14 @@ export function SettingsLayout() {
                   <ChevronDown size={16} aria-hidden className={isOpen ? 'rotate-180' : ''} />
                 </button>
                 <ul id={`settings-group-${index}`} hidden={!isOpen} className="space-y-0.5 pb-1">
-                  {links.map(({ to, label, planned }) => (
+                  {links.map(({ to, label }) => (
                     <li key={to}>
                       <NavLink
                         to={`/settings/${to}`}
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center justify-between gap-2 rounded-md py-1.5 pr-2.5 pl-4 text-muted hover:bg-subtle hover:text-ink aria-[current=page]:bg-subtle aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_3px_0_0_var(--accent)]"
+                        className="block rounded-md py-1.5 pr-2.5 pl-4 text-muted hover:bg-subtle hover:text-ink aria-[current=page]:bg-subtle aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_3px_0_0_var(--accent)]"
                       >
-                        {label} {planned && <span className="text-xs font-normal text-muted">Planned</span>}
+                        {label}
                       </NavLink>
                     </li>
                   ))}
