@@ -2,10 +2,11 @@ import { Link, type RouteObject } from 'react-router'
 import { EmptyState } from '@/components/ui'
 import { RequireUser } from '@/features/auth/RequireUser'
 import { AppLayout } from '@/layout/AppLayout'
+import { CrmPage } from '@/pages/CrmPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DataHubPage } from '@/pages/DataHubPage'
+import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
-import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { UploadPage } from '@/pages/UploadPage'
 
@@ -18,11 +19,11 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <PlaceholderPage title="Home" /> },
+          { index: true, element: <HomePage /> },
           { path: 'data-hub', element: <DataHubPage /> },
           { path: 'data-hub/upload', element: <UploadPage /> },
           { path: 'dashboard', element: <DashboardPage /> },
-          { path: 'crm', element: <PlaceholderPage title="CRM" /> },
+          { path: 'crm', element: <CrmPage /> },
           { path: 'settings', element: <SettingsPage /> },
           {
             path: '*',
