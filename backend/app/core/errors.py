@@ -1,0 +1,74 @@
+"""Every error leaves the API in the same shape, without internal details."""
+
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+
+class AppError(Exception):
+    """An expected problem with a message that is safe to show to the user."""
+
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.details = details or {}
+        self.headers = headers
+
+
+def error_response(
+    request: Request,
+    status: int,
+    code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body = {
+        "error": {
+            "code": code,
+            "message": message,
+            "details": details or {},
+            "request_id": getattr(request.state, "request_id", None),
+        }
+    }
+    return JSONResponse(body, status_code=status, headers=headers)
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def on_app_error(request: Request, exc: AppError) -> JSONResponse:
+        return error_response(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def on_invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Pydantic's own errors repeat the submitted value, which could be a password.
+        # Only the field's location and the reason are returned.
+        fields = [
+            {"field": ".".join(str(part) for part in e["loc"][1:]), "reason": e["msg"]}
+            for e in exc.errors()
+        ]
+        return error_response(
+            request,
+            422,
+            "invalid_request",
+            "Some values are missing or not valid.",
+            {"fields": fields},
+        )
+
+    @app.exception_handler(HTTPException)
+    async def on_http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        messages = {404: ("not_found", "Not found."), 405: ("not_allowed", "Method not allowed.")}
+        code, message = messages.get(exc.status_code, ("request_failed", "The request failed."))
+        return error_response(request, exc.status_code, code, message, headers=exc.headers)

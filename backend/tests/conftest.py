@@ -1,0 +1,73 @@
+"""Tests run against a real Postgres database that is separate from the app's."""
+
+import os
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from dotenv import dotenv_values
+from sqlalchemy import Engine, make_url, text
+from sqlalchemy.orm import Session
+
+BACKEND = Path(__file__).parents[1]
+
+
+def _choose_test_database() -> str:
+    """Point the app at the test database before any app module is imported."""
+    configured = {**dotenv_values(BACKEND / ".env"), **os.environ}
+    test_url = configured.get("TEST_DATABASE_URL")
+    if not test_url:
+        pytest.exit("Set TEST_DATABASE_URL before running the tests.", returncode=1)
+    for name in ("DATABASE_URL", "DATABASE_URL_UNPOOLED"):
+        app_url = configured.get(name)
+        if app_url and _same_database(app_url, test_url):
+            pytest.exit(f"TEST_DATABASE_URL must differ from {name}.", returncode=1)
+    os.environ.update(
+        DATABASE_URL=test_url,
+        DATABASE_URL_UNPOOLED=test_url,
+        APP_ENV="test",
+        APP_ORIGIN="http://testserver",
+    )
+    return test_url
+
+
+def _same_database(first: str, second: str) -> bool:
+    a, b = make_url(first), make_url(second)
+    return (a.host, a.port or 5432, a.database) == (b.host, b.port or 5432, b.database)
+
+
+_choose_test_database()
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core.database import Base, get_engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def engine() -> Engine:
+    """Build the schema with the real migrations, so the tests check those too."""
+    engine = get_engine()
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
+    return engine
+
+
+@pytest.fixture
+def db(engine: Engine) -> Iterator[Session]:
+    names = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    if names:
+        with engine.begin() as connection:
+            connection.execute(text(f"TRUNCATE {names} CASCADE"))
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
+
+
+@pytest.fixture
+def client(db: Session) -> Iterator[TestClient]:
+    with TestClient(app) as client:
+        yield client
+    app.dependency_overrides.clear()
