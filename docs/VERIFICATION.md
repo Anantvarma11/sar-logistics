@@ -141,3 +141,21 @@ Work on the branch `enterprise`. Nothing is deployed, so every live check is sti
 | Backend tests | 273 passed |
 | Frontend unit tests and types | 38 passed, no errors |
 | Browser tests | 23 passed |
+
+## E1: new Home
+
+31 December 2026, 04:32 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 278 passed |
+| Each section, its empty state, one failing section, and exact agreement with the Dashboard, Data Hub and CRM services | Passed, part of the 278 |
+| Frontend unit tests and types | 38 passed, no errors |
+| Browser tests, including every "Needs attention" line opening a page with the same count, and 1440 × 900, 1024 and phone width in both themes | 28 passed |
+| Home, CRM and C1 to C4 on screen with the private workbook | 36 of 36 checks passed |
+
+**Older tests changed, and why.** Home was redesigned, so its address and rules stayed but its answer has a new shape.
+
+- `tests/test_home.py` and `tests/e2e/home.spec.ts`: the three large blocks are gone. The tests now compare each new section
+  with the same source pages.
+- `tests/test_crm.py`: one line reads the CRM counts from their new place in the Home answer. What it checks is the same.
