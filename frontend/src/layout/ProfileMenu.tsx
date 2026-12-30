@@ -33,7 +33,7 @@ export function ProfileMenu() {
       <button
         type="button"
         popoverTarget="profile"
-        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-white hover:bg-white/10 lg:w-full"
+        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-side-ink hover:bg-side-hover lg:w-full"
       >
         <CircleUser size={20} aria-hidden />
         <span className="max-w-40 truncate">{user?.display_name}</span>
