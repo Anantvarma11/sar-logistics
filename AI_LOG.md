@@ -5,7 +5,12 @@ Entries are added when something happens.
 
 ## Prompts
 
-_Entries are added during the build, using the exact text of each prompt._
+### 1. Starting the build (31 December 2026)
+
+> Read data/private/BUILD_PROMPT.md and follow section 17.
+
+The file is the full specification for this project: scope, data rules, security rules, phases and gates. It stays
+out of this repository because it contains figures from the source workbook.
 
 ## Mistakes the AI made
 
@@ -28,3 +33,14 @@ _Entries are added during the build, using the exact text of each prompt._
 - **Correction:** each became a named rule with its own count.
 - **Prompt:** _[placeholder: exact planning prompt to be added]_
 - **Evidence:** _[tests to be linked when the validation rules are built]_
+
+### 3. Test safety guard tripped on its own setup (31 December 2026)
+
+- **What the AI produced:** a test setup that refuses to run against the app's own database. The first login tests
+  imported that setup file under a second name, so it ran twice. The second run saw the settings changed by the first,
+  and stopped every test.
+- **How it was noticed:** running the login tests for the first time gave two collection errors instead of results.
+- **Correction:** `backend/tests` became a package, so the file loads once. The guard itself wasn't loosened, and was
+  run again with the wrong database to confirm it still refuses.
+- **Prompt:** the same one as prompt 1.
+- **Evidence:** `backend/tests/__init__.py` and `backend/tests/conftest.py`.
