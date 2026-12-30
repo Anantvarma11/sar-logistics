@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { shipmentsQuery, type ExceptionKey, type Selection, type Shipment, type ShipmentPage } from '@/api/dashboard'
+import { Drawer } from '@/components/Drawer'
 import { QueryView } from '@/components/QueryView'
 import { Pages, Table, Td, Th } from '@/components/table'
-import { Button, EmptyState } from '@/components/ui'
+import { EmptyState } from '@/components/ui'
 import { formatCount, formatDate, formatPercent, formatRupees, formatShort } from '@/lib/format'
 import { FILTER_LABEL, valueLabel } from './selection'
 
@@ -24,19 +24,20 @@ const SORTS = [
   ['job_date', 'Oldest'],
 ] as const
 
-/** The browser's own dialog keeps the focus inside, closes on Escape and returns the focus. */
 export function JobsDrawer({ batchId, drill, onClose }: { batchId: string; drill: Drill; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [sort, setSort] = useState<string>(drill.exception === 'negative_margin' ? 'gp_pct' : '-revenue_paise')
   const [page, setPage] = useState(1)
   const query = useQuery(
-    shipmentsQuery(batchId, { ...drill.within, ...drill.clicked }, {
-      sort,
-      page: String(page),
-      ...(drill.exception && { exception: drill.exception }),
-    }),
+    shipmentsQuery(
+      batchId,
+      { ...drill.within, ...drill.clicked },
+      {
+        sort,
+        page: String(page),
+        ...(drill.exception && { exception: drill.exception }),
+      },
+    ),
   )
-  useEffect(() => dialog.current?.showModal(), [])
 
   const within = Object.entries(drill.within)
     .map(([name, values]) => {
@@ -46,59 +47,40 @@ export function JobsDrawer({ batchId, drill, onClose }: { batchId: string; drill
     .join(' · ')
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="drawer-title"
-      onClose={onClose}
-      onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-6xl overflow-y-auto bg-page text-ink shadow-xl backdrop:bg-black/40"
-    >
-      <div className="min-h-full space-y-4 p-4 lg:p-6">
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="drawer-title" className="text-lg font-semibold">
-              {drill.title}
-            </h2>
-            <p className="text-muted">{within ? `Within ${within}` : 'No other filters'}</p>
-          </div>
-          <Button aria-label="Close" onClick={() => dialog.current?.close()}>
-            <X size={18} aria-hidden />
-          </Button>
-        </header>
-        <QueryView query={query}>
-          {(data) => (
-            <>
-              <Totals totals={data.totals} />
-              {data.totals.jobs === 0 ? (
-                <EmptyState title="No jobs match" />
-              ) : (
-                <>
-                  <label className="inline-flex items-center gap-2">
-                    <span className="text-muted">Sort by</span>
-                    <select
-                      value={sort}
-                      onChange={(event) => {
-                        setSort(event.target.value)
-                        setPage(1)
-                      }}
-                      className="h-9 rounded-md border border-field bg-card px-2"
-                    >
-                      {SORTS.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <JobsTable data={data} />
-                  <Pages page={data.page} pageSize={data.page_size} total={data.totals.jobs} onChange={setPage} />
-                </>
-              )}
-            </>
-          )}
-        </QueryView>
-      </div>
-    </dialog>
+    <Drawer title={drill.title} subtitle={within ? `Within ${within}` : 'No other filters'} wide onClose={onClose}>
+      <QueryView query={query}>
+        {(data) => (
+          <>
+            <Totals totals={data.totals} />
+            {data.totals.jobs === 0 ? (
+              <EmptyState title="No jobs match" />
+            ) : (
+              <>
+                <label className="inline-flex items-center gap-2">
+                  <span className="text-muted">Sort by</span>
+                  <select
+                    value={sort}
+                    onChange={(event) => {
+                      setSort(event.target.value)
+                      setPage(1)
+                    }}
+                    className="h-9 rounded-md border border-field bg-card px-2"
+                  >
+                    {SORTS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <JobsTable data={data} />
+                <Pages page={data.page} pageSize={data.page_size} total={data.totals.jobs} onChange={setPage} />
+              </>
+            )}
+          </>
+        )}
+      </QueryView>
+    </Drawer>
   )
 }
 
@@ -110,7 +92,10 @@ function Totals({ totals }: { totals: ShipmentPage['totals'] }) {
     { label: 'GP %', value: formatPercent(totals.gp_pct) },
   ]
   return (
-    <dl aria-label="Total of these jobs" className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-card p-3 md:grid-cols-4">
+    <dl
+      aria-label="Total of these jobs"
+      className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-card p-3 md:grid-cols-4"
+    >
       {items.map(({ label, value, exact }) => (
         <div key={label}>
           <dt className="text-muted">{label}</dt>
@@ -129,7 +114,7 @@ const rupees = (value: number | null) => (value === null ? text(null, 'Missing')
 const day = (value: string | null, blank: string) => (value ? formatDate(value) : text(null, blank))
 
 /** Columns that only some files have. */
-const EXTRA: { field: string; label: string; show: (job: Shipment) => React.ReactNode }[] = [
+const EXTRA: { field: string; label: string; show: (job: Shipment) => ReactNode }[] = [
   { field: 'branch', label: 'Branch', show: (job) => text(job.branch, 'Not given') },
   { field: 'status', label: 'Status', show: (job) => text(job.status, 'Not given') },
   { field: 'invoice_date', label: 'Invoiced', show: (job) => day(job.invoice_date, 'No date') },

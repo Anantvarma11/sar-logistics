@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 
-type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary' }
+type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary'; compact?: boolean }
 
-export function Button({ variant = 'secondary', className = '', type = 'button', ...props }: ButtonProps) {
+export function Button({ variant = 'secondary', compact, className = '', type = 'button', ...props }: ButtonProps) {
   const look =
     variant === 'primary'
       ? 'bg-accent text-on-accent hover:opacity-90'
@@ -10,7 +10,7 @@ export function Button({ variant = 'secondary', className = '', type = 'button',
   return (
     <button
       type={type}
-      className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 font-medium disabled:opacity-60 ${look} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium disabled:opacity-60 ${compact ? 'min-h-7 px-2 py-0.5 text-xs' : 'min-h-9 px-3.5 py-1.5'} ${look} ${className}`}
       {...props}
     />
   )
