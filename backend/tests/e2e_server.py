@@ -1,0 +1,57 @@
+"""Starts the API for browser tests on its own empty database, with one throwaway account.
+
+Run by frontend/playwright.config.ts, which passes the account in environment variables.
+"""
+
+import os
+from pathlib import Path
+
+import uvicorn
+from alembic import command
+from alembic.config import Config
+from dotenv import dotenv_values
+from sqlalchemy import make_url, text
+from sqlalchemy.orm import Session
+
+BACKEND = Path(__file__).parents[1]
+DATABASE = "sar_e2e"
+
+
+def main() -> None:
+    test_url = os.environ.get("TEST_DATABASE_URL") or dotenv_values(BACKEND / ".env").get(
+        "TEST_DATABASE_URL"
+    )
+    if not test_url:
+        raise SystemExit("Set TEST_DATABASE_URL before running the browser tests.")
+    url = make_url(test_url).set(database=DATABASE).render_as_string(hide_password=False)
+    os.environ.update(DATABASE_URL=url, DATABASE_URL_UNPOOLED=url, APP_ENV="test")
+
+    from app.auth.passwords import hash_password
+    from app.core.clock import utc_now
+    from app.core.database import get_engine, make_engine
+    from app.core.settings import to_psycopg_url
+    from app.main import app
+    from app.models import User
+
+    with make_engine(to_psycopg_url(test_url)).connect() as connection:
+        connection = connection.execution_options(isolation_level="AUTOCOMMIT")
+        connection.execute(text(f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)"))
+        connection.execute(text(f"CREATE DATABASE {DATABASE}"))
+    command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
+
+    with Session(get_engine()) as db:
+        db.add(
+            User(
+                username=os.environ["E2E_USERNAME"],
+                display_name="Test Reviewer",
+                password_hash=hash_password(os.environ["E2E_PASSWORD"]),
+                created_at=utc_now(),
+                password_changed_at=utc_now(),
+            )
+        )
+        db.commit()
+    uvicorn.run(app, host="127.0.0.1", port=8001, access_log=False)
+
+
+if __name__ == "__main__":
+    main()

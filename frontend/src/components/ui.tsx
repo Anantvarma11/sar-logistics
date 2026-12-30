@@ -1,0 +1,61 @@
+import type { ComponentProps, ReactNode } from 'react'
+
+type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary' }
+
+export function Button({ variant = 'secondary', className = '', type = 'button', ...props }: ButtonProps) {
+  const look =
+    variant === 'primary'
+      ? 'bg-accent text-on-accent hover:opacity-90'
+      : 'border border-line bg-card text-ink hover:bg-subtle'
+  return (
+    <button
+      type={type}
+      className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 font-medium disabled:opacity-60 ${look} ${className}`}
+      {...props}
+    />
+  )
+}
+
+export function Card({ className = '', ...props }: ComponentProps<'section'>) {
+  return <section className={`rounded-lg border border-line bg-card p-4 ${className}`} {...props} />
+}
+
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      {children}
+    </header>
+  )
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <Card className="py-12 text-center">
+      <p className="font-medium">{title}</p>
+      {children && <div className="mx-auto mt-1 max-w-md text-muted">{children}</div>}
+    </Card>
+  )
+}
+
+export function ErrorMessage({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <Card role="alert" className="flex flex-wrap items-center justify-between gap-3">
+      <p>
+        <strong className="text-bad">Error:</strong> {message}
+      </p>
+      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+    </Card>
+  )
+}
+
+export function Loading({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div role="status" className="grid min-h-40 place-items-center text-muted">
+      <span className="flex items-center gap-2">
+        <span className="size-4 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none" />
+        {label}…
+      </span>
+    </div>
+  )
+}
