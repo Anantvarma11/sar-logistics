@@ -1,8 +1,9 @@
 """Builds the FastAPI application."""
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
-from app.api import health
+from app.api import auth, health
+from app.auth.dependencies import require_user
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
@@ -23,7 +24,13 @@ def create_app() -> FastAPI:
 
     public = APIRouter(prefix="/api")
     public.include_router(health.router)
+    public.include_router(auth.public_router)
     app.include_router(public)
+
+    # Every other router belongs here, so a new endpoint is private unless someone exempts it.
+    private = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
+    private.include_router(auth.router)
+    app.include_router(private)
     return app
 
 

@@ -1,7 +1,10 @@
 """Tests run against a real Postgres database that is separate from the app's."""
 
 import os
-from collections.abc import Iterator
+import secrets
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -42,8 +45,11 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.auth.passwords import hash_password  # noqa: E402
+from app.core.clock import utc_now  # noqa: E402
 from app.core.database import Base, get_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -71,3 +77,57 @@ def client(db: Session) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@dataclass
+class Clock:
+    """The time the app sees. Tests move it instead of waiting."""
+
+    now: datetime
+
+    def advance(self, **amount: float) -> None:
+        self.now += timedelta(**amount)
+
+
+@pytest.fixture
+def clock(client: TestClient) -> Clock:
+    clock = Clock(utc_now())
+    app.dependency_overrides[utc_now] = lambda: clock.now
+    return clock
+
+
+@dataclass(frozen=True)
+class Account:
+    user: User
+    username: str
+    password: str
+
+    def sign_in(self, client: TestClient) -> None:
+        body = {"username": self.username, "password": self.password}
+        assert client.post("/api/auth/login", json=body).status_code == 200
+
+
+@pytest.fixture
+def make_account(db: Session) -> Callable[..., Account]:
+    """Create users with throwaway passwords that exist only while the test runs."""
+
+    def make(username: str = "tester", is_active: bool = True) -> Account:
+        password = secrets.token_urlsafe(18)
+        user = User(
+            username=username,
+            display_name="Test User",
+            password_hash=hash_password(password),
+            is_active=is_active,
+            created_at=utc_now(),
+            password_changed_at=utc_now(),
+        )
+        db.add(user)
+        db.commit()
+        return Account(user, username, password)
+
+    return make
+
+
+@pytest.fixture
+def account(make_account: Callable[..., Account]) -> Account:
+    return make_account()
