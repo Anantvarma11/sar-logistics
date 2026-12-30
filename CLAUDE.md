@@ -6,6 +6,7 @@ SAR Logistics: a dashboard, data quality report and enquiry tracker behind one l
    submission is confirmed ready.
 2. **Gates:** at the end of each phase, run its gate, show the real commands and output, and stop until told
    to continue. Never start a phase with a failing gate. Record evidence in `docs/VERIFICATION.md`.
+   Checks on the live URL are "deferred" until the first deployment, planned after Phase 2. Never mark them passed.
 3. **Honest reporting:** never say a test, deployment or check passed unless it ran in this session. Say what
    was skipped or failed.
 4. **Never invent data:** no made-up dates, statuses, branches, modes, currencies, exchange rates, margin
@@ -15,9 +16,11 @@ SAR Logistics: a dashboard, data quality report and enquiry tracker behind one l
    Passwords, hashes, session tokens and database addresses are secrets and follow the same rule.
    Before every commit, run `git status` and check the staged files.
 6. **Original file:** never modify the workbook. Compare its SHA-256 before and after.
-7. **Ask first** before creating the GitHub repo, the first push, creating or connecting a cloud service, the
-   first production deployment, and anything that costs money. Never send email.
-8. **Git:** small commits as each behaviour works, with its tests. Never squash, rewrite or backdate history.
+7. **Ask first** before every push (list the commits), creating the GitHub repo, creating or connecting a cloud
+   service, every deployment, and anything that costs money. Never send email.
+8. **Git:** small local commits as each behaviour works, with its tests. Never squash, rewrite or backdate history.
+   Use this repository's own configured name and email. Before every push, search all files and the full history
+   for private names, totals, source files, passwords and database addresses. The repository will be public.
 9. **AI log:** update `AI_LOG.md` when something happens, not at the end. Never invent an entry.
 10. **Atlas Hotels** is a read-only reference for pipeline and API structure. Never modify it.
 11. **Keep it simple:** no queues, microservices, state libraries or abstractions that no requirement needs.

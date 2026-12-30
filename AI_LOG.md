@@ -12,26 +12,38 @@ Entries are added when something happens.
 The file is the full specification for this project: scope, data rules, security rules, phases and gates. It stays
 out of this repository because it contains figures from the source workbook.
 
+### 2. Asking for a full read of the source files (planning stage)
+
+> Read the entire assignment PDF and inspect every sheet in the Excel workbook, especially the raw-data sheet.
+
+The first look at the data had been a quick automatic pass. This prompt led to the second pass that found the issues
+described in mistake 2.
+
 ## Mistakes the AI made
+
+Mistakes 1 and 2 come from an automatic first pass that ran when the files were uploaded, before any prompt was written
+by hand. Claude's project assistant wrote the instruction for that pass itself. The part about the data read:
+
+> What the dataset contains: sheets, columns, size, and data problems that would affect the work.
 
 ### 1. Date misread (planning stage, before this repository existed)
 
 - **What the AI produced:** Claude's first profiling script tried day first on every date written with slashes,
   so it read `01/08/2026` as 1 August 2026.
-- **How it was noticed:** the monthly count showed a single job about four months after all the others.
+- **How it was noticed:** during the same pass, the monthly count showed a single job about four months after all the others.
 - **Correction:** other slash dates in the same file, such as `03/20/2026`, can only be month first. Read the same
   way, the date is 8 January 2026. The pipeline now decides the order from proof within each file, and flags
   every date that could be read two ways.
-- **Prompt:** _[placeholder: exact planning prompt to be added]_
+- **Prompt:** the automatic instruction quoted above, written by Claude's project assistant.
 - **Evidence:** _[test to be linked when the date rules are built]_
 
 ### 2. Issues missed (planning stage, before this repository existed)
 
 - **What the AI produced:** Claude's first summary of the data didn't report a six-letter port code, LCL jobs with
   several containers, or gaps in the shipment ID sequence.
-- **How it was noticed:** a second pass that checked code lengths and ID gaps found them.
+- **How it was noticed:** a second pass, started by prompt 2, checked code lengths and ID gaps and found them.
 - **Correction:** each became a named rule with its own count.
-- **Prompt:** _[placeholder: exact planning prompt to be added]_
+- **Prompt:** the automatic instruction quoted above, written by Claude's project assistant.
 - **Evidence:** _[tests to be linked when the validation rules are built]_
 
 ### 3. Test safety guard tripped on its own setup (31 December 2026)

@@ -4,7 +4,7 @@ Evidence for each phase gate. Private figures are left out.
 
 ## Phase 0: foundation and login
 
-Local checks on 31 December 2026, 01:38 IST, at commit `f3c1637`.
+Local checks on 31 December 2026, 01:38 IST, at commit `70a5f78`.
 
 | Check | Command | Result |
 |---|---|---|
@@ -18,4 +18,13 @@ Local checks on 31 December 2026, 01:38 IST, at commit `f3c1637`.
 | Private words in tracked files and history | search for names, totals and addresses | 0 matches |
 | Workbook SHA-256 | `shasum -a 256` | Unchanged |
 
-**Not done yet:** every check on the live URL. Nothing is deployed.
+Phase 0 closed on these local checks.
+
+**Deferred, not passed.** Nothing is deployed. These run at the first deployment, planned after Phase 2, before any
+SAR data is loaded online:
+
+- `/api/health` returns 200 on the live URL.
+- A private window sent to `/dashboard` reaches login.
+- The reviewer can sign in and out on the live URL.
+- `/api/auth/me` returns 401 after logout on the live URL.
+- The hosted client-address header can't be set by a visitor, so the login limit holds.
