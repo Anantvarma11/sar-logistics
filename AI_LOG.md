@@ -35,7 +35,7 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   way, the date is 8 January 2026. The pipeline now decides the order from proof within each file, and flags
   every date that could be read two ways.
 - **Prompt:** the automatic instruction quoted above, written by Claude's project assistant.
-- **Evidence:** _[test to be linked when the date rules are built]_
+- **Evidence:** `test_a_slash_date_follows_the_proof_in_its_file` in `backend/tests/test_normalization.py`.
 
 ### 2. Issues missed (planning stage, before this repository existed)
 
@@ -44,7 +44,8 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **How it was noticed:** a second pass, started by prompt 2, checked code lengths and ID gaps and found them.
 - **Correction:** each became a named rule with its own count.
 - **Prompt:** the automatic instruction quoted above, written by Claude's project assistant.
-- **Evidence:** _[tests to be linked when the validation rules are built]_
+- **Evidence:** rules R09, R10 and R12, with `test_single_row_rules` and
+  `test_r12_names_missing_numbers_and_a_duplicate_in_their_place` in `backend/tests/test_rules.py`.
 
 ### 3. Test safety guard tripped on its own setup (31 December 2026)
 
@@ -56,3 +57,15 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   run again with the wrong database to confirm it still refuses.
 - **Prompt:** the same one as prompt 1.
 - **Evidence:** `backend/tests/__init__.py` and `backend/tests/conftest.py`.
+
+### 4. A real total almost entered the public repository (31 December 2026)
+
+- **What the AI produced:** tests for reading amounts that used the sample values listed in the specification. One was
+  the real revenue total from the private workbook, and another was a real cell. All 57 tests passed.
+- **How it was noticed:** the values were compared with the private totals before the commit. Passing tests said
+  nothing about it.
+- **Correction:** every sample amount and zone code was replaced with an invented one before committing. The privacy
+  search that runs before each push now also covers real zone codes, shipment IDs and amounts typed as text.
+- **Prompt:** the instruction to start Phase 1, given after Phase 0 was accepted: "If the local Phase 0 checks still
+  pass, start Phase 1 (pipeline and verification) without waiting."
+- **Evidence:** `backend/tests/test_normalization.py` has only invented amounts, in every commit.
