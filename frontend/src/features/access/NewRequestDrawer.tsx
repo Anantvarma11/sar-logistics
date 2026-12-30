@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { requestableRolesQuery, useNewRequest } from '@/api/requests'
 import { Drawer } from '@/components/Drawer'
-import { Field, fieldProblems, FormError, useUnsaved } from '@/components/form'
+import { fieldProblems, FormError, TextArea, useUnsaved } from '@/components/form'
 import { QueryView } from '@/components/QueryView'
 import { Button } from '@/components/ui'
 
@@ -61,17 +61,15 @@ export function NewRequestDrawer({ onClose, onSent }: NewRequestDrawerProps) {
                 ))}
               </div>
             </fieldset>
-            <Field name="reason" label="Why do you need it?" problem={fieldProblems(send.error).reason}>
-              <textarea
-                id="reason"
-                name="reason"
-                rows={4}
-                required
-                minLength={10}
-                maxLength={500}
-                className="w-full rounded-md border border-field bg-card px-3 py-2"
-              />
-            </Field>
+            <TextArea
+              name="reason"
+              label="Why do you need it?"
+              problem={fieldProblems(send.error).reason}
+              rows={4}
+              required
+              minLength={10}
+              maxLength={500}
+            />
             <FormError error={send.error} />
             <div className="flex justify-end gap-2">
               <Button onClick={() => unsaved.mayLeave() && onClose()}>Cancel</Button>

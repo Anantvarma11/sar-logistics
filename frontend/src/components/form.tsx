@@ -53,6 +53,22 @@ export function TextField({ name, label, problem, ...props }: TextFieldProps) {
   )
 }
 
+type TextAreaProps = ComponentProps<'textarea'> & { name: string; label: string; problem?: string }
+
+export function TextArea({ name, label, problem, ...props }: TextAreaProps) {
+  return (
+    <Field name={name} label={label} problem={problem}>
+      <textarea
+        id={name}
+        name={name}
+        aria-describedby={problem && `${name}-problem`}
+        className="w-full rounded-md border border-field bg-card px-3 py-2"
+        {...props}
+      />
+    </Field>
+  )
+}
+
 export function FormError({ error }: { error: Error | null }) {
   if (!error) return null
   return (

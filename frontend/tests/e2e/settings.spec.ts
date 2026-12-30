@@ -51,7 +51,7 @@ test('on a phone the settings menu is a button that closes after a choice', asyn
   await expect(page.getByRole('heading', { name: 'Roles & Permissions', level: 1 })).toBeVisible()
   await expect(menu(page)).toBeHidden()
 
-  for (const path of ['appearance', 'access/users', 'access/roles', 'help/center']) {
+  for (const path of ['appearance', 'access/users', 'access/roles', 'help', 'support']) {
     await page.goto(`/settings/${path}`)
     await page.getByRole('heading', { level: 1 }).waitFor()
     if (path.startsWith('access')) await page.getByRole('table').first().waitFor()
@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark']) {
   test(`every settings page is readable: ${theme}`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem('theme', theme), theme)
     await signIn(page, '/settings/appearance', person('administrator'))
-    for (const path of ['appearance', 'access/users', 'access/roles', 'help/center', 'security/sso']) {
+    for (const path of ['appearance', 'access/users', 'access/roles', 'help', 'support', 'security/sso']) {
       await page.goto(`/settings/${path}`)
       await page.getByRole('heading', { level: 1 }).waitFor()
       if (path.startsWith('access')) await page.getByRole('table').first().waitFor()

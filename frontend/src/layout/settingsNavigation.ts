@@ -42,8 +42,8 @@ export const settingsGroups: { name: string; links: SettingsLink[] }[] = [
   {
     name: 'Help & Support',
     links: [
-      { to: 'help/center', label: 'Help Center' },
-      { to: 'help/support', label: 'Support', planned: true },
+      { to: 'help', label: 'Help Center' },
+      { to: 'support', label: 'Support' },
     ],
   },
 ]

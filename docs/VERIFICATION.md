@@ -216,3 +216,19 @@ The server now saves it as "Not set", and a backend test covers it.
 makes sense after a custom role is deleted. A role with an open request can't be deleted.
 
 **Older tests changed:** none in what they check.
+
+## E5: Help Center and Support
+
+31 December 2026, 04:51 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 362 passed |
+| Who sees a support request, every move from every status, replies, refused forms, and no message text in the audit history | Passed, part of the 362 |
+| The rule texts in the Help Center are the same as in `rules.py`, for R01 to R16 | Passed, part of the 362 |
+| Migration up, down and up again on a copy of the local database | No lost rows |
+| Frontend unit tests and types | 39 passed, no errors |
+| Browser tests: one request from both sides with HTML shown as plain text, all five profile menu items, every guide's link, search, and steps marked when the account can't do them | 48 passed |
+
+**Older tests changed:** none in what they check. The browser tests found that the profile menu stayed open over the page
+after a link was chosen. It now closes.

@@ -17,6 +17,7 @@ import { RolesPage } from '@/pages/settings/RolesPage'
 import { UsersPage } from '@/pages/settings/UsersPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { AccessRequestsPage } from '@/pages/settings/AccessRequestsPage'
+import { SupportPage } from '@/pages/settings/SupportPage'
 import { UploadPage } from '@/pages/UploadPage'
 
 const notFound = {
@@ -82,7 +83,8 @@ export const routes: RouteObject[] = [
               { path: 'access/users', element: <UsersPage /> },
               { path: 'access/roles', element: <RolesPage /> },
               { path: 'access/requests', element: <AccessRequestsPage /> },
-              { path: 'help/center', element: <HelpCenterPage /> },
+              { path: 'help', element: <HelpCenterPage /> },
+              { path: 'support', element: <SupportPage /> },
               ...settingsLinks
                 .filter((link) => link.planned)
                 .map(({ to, label }) => ({ path: to, element: <PlannedPage title={label} /> })),

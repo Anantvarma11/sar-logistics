@@ -25,7 +25,7 @@ export function SettingsFrame({ title, purpose, needs, manage, action, children 
   return (
     <>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <h1 id={SETTINGS_TITLE} tabIndex={-1} className="text-xl font-semibold">
             {title}
           </h1>

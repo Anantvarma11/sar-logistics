@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useDecide, type AccessRequest, type RequestStatus } from '@/api/requests'
-import { Field, fieldProblems, FormError } from '@/components/form'
+import { fieldProblems, FormError, TextArea } from '@/components/form'
 import { Button, Card, SampleTag, Tag } from '@/components/ui'
 import { formatTime } from '@/lib/format'
 
@@ -89,20 +89,14 @@ function Decide({ request }: { request: AccessRequest }) {
           {request.requester_name} gets the {request.target_name} {request.kind} at once, without signing in again.
         </p>
       )}
-      <Field
+      <TextArea
         name={id}
         label={action === 'approve' ? 'Note (optional)' : 'Why not?'}
         problem={fieldProblems(decide.error).note}
-      >
-        <textarea
-          id={id}
-          name={id}
-          rows={2}
-          maxLength={500}
-          required={action === 'reject'}
-          className="w-full rounded-md border border-field bg-card px-3 py-2"
-        />
-      </Field>
+        rows={2}
+        maxLength={500}
+        required={action === 'reject'}
+      />
       <FormError error={decide.error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" disabled={decide.isPending}>
