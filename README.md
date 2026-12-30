@@ -2,8 +2,8 @@
 
 A dashboard, a data quality report and an enquiry tracker for SAR's weekly sales and operations review.
 
-**Status:** login, the data pipeline, the Data Hub (data quality report) and the Dashboard work locally. The enquiry
-tracker is not built yet, and nothing is deployed.
+**Status:** login, the data pipeline, Home, the Data Hub (data quality report), the Dashboard and the CRM (enquiry tracker)
+work locally. Nothing is deployed yet.
 
 ## Run it from a fresh clone
 
@@ -56,6 +56,42 @@ jobs behind it.
 - **"Checked" and "Cannot be checked"** are separate. A check that ran and found nothing shows 0. A check whose columns are
   missing names them and shows no number.
 - **A filter whose column is missing** is disabled with the reason, and the API refuses it instead of ignoring it.
+
+## CRM
+
+An enquiry has a customer, contact, mode, origin, destination, expected volume, follow-up date and owner. It is saved in
+Postgres.
+
+- **Moves:** New to Quoted, then Quoted to Won or Lost. The server refuses anything else, and every move is kept in the
+  enquiry's history. If two people move the same enquiry at once, the first move counts and the second person is told.
+- **Follow-ups:** overdue, due today and upcoming use the date in India, wherever the server or the visitor is. Won and lost
+  enquiries never appear there.
+- **Samples** are fictional and carry a "Sample" label.
+
+### Who can see an enquiry today
+
+There is one reviewer account, and everyone who reviews this project shares it. Each enquiry stores the account that created
+it, and every query filters by the signed-in account, so a second account could not read or change the first one's enquiries.
+That is tested. But people who share the reviewer account see the same enquiries, and "Owner" is only a text field. **It
+doesn't control who can see anything.**
+
+### What I would use in production
+
+**Storage:** a managed Postgres database, as here, with automatic backups and point-in-time recovery, encrypted storage, and
+separate databases for testing and production. Enquiries are small, related records with rules about how they change, which
+suits a relational database. A spreadsheet or the browser's own storage could not enforce those rules or be shared safely.
+
+**Each salesperson sees only their own enquiries:**
+
+1. Everyone gets their own account through SAR's company sign-in, so joining and leaving is handled in one place.
+2. "Owner" becomes a link to that person's account instead of text, so an enquiry can be handed over.
+3. The API filters by owner on the server. A salesperson reads their own enquiries, a zonal head reads their zone's, and an
+   administrator reads all of them.
+4. Postgres row-level security repeats the same rule inside the database, so a mistake in one query can't show someone
+   else's enquiries.
+
+**None of these four steps is built.** There are no individual salesperson accounts, roles, company sign-in or row-level
+security in this version.
 
 ## Data quality
 
