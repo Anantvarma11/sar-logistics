@@ -28,3 +28,22 @@ SAR data is loaded online:
 - The reviewer can sign in and out on the live URL.
 - `/api/auth/me` returns 401 after logout on the live URL.
 - The hosted client-address header can't be set by a visitor, so the login limit holds.
+
+## Phase 1: pipeline and verification
+
+Local checks on 31 December 2026, 02:03 IST, at commit `30879ac`.
+
+| Check | Command | Result |
+|---|---|---|
+| All backend tests, with the private workbook present | `uv run pytest` | 153 passed |
+| Backend tests in a fresh clone, without private files | `uv run pytest -rs` | 148 passed, 5 skipped |
+| Independent check of the private workbook | `python scripts/verify_totals.py` | 210 figures compared, 0 different |
+| Independent check of the fictional workbook | `python scripts/verify_totals.py <file> <expected>` | 154 figures compared, 0 different |
+| The check notices one paisa | same, with one expected value changed | Failed and named the figure |
+| Private workbook: jobs and all 12 issue counts | `python -m app.cli import-file` | All match the reference |
+| A repeated import reuses the batch | same command again | Reused |
+| Fictional files are the same on every run | `scripts/make_fixtures.py` twice | Identical |
+| Frontend unit tests, types and browser login flow | `vitest`, `tsc`, `playwright` | 17 passed, no errors, 1 passed |
+| Workbook SHA-256 | `shasum -a 256` | Unchanged |
+
+The 5 skipped tests need the private workbook. They ran and passed where it is present.
