@@ -15,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
     true,
@@ -199,3 +200,45 @@ class DataIssue(Base):
     reason: Mapped[str] = mapped_column(Text)
     needs_source_fix: Mapped[bool]
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
+class Enquiry(Base):
+    """A sales enquiry. Every query filters by the user who created it."""
+
+    __tablename__ = "enquiries"
+    __table_args__ = (
+        CheckConstraint("mode in ('Air', 'Sea')", name="ck_enquiries_mode"),
+        CheckConstraint("expected_volume > 0", name="ck_enquiries_volume"),
+        CheckConstraint("stage in ('New', 'Quoted', 'Won', 'Lost')", name="ck_enquiries_stage"),
+        Index("ix_enquiries_user_stage_date", "created_by_user_id", "stage", "follow_up_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    owner_name: Mapped[str] = mapped_column(Text)
+    customer: Mapped[str] = mapped_column(Text)
+    contact: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(Text)
+    origin: Mapped[str] = mapped_column(Text)
+    destination: Mapped[str] = mapped_column(Text)
+    expected_volume: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    volume_unit: Mapped[str] = mapped_column(Text)
+    follow_up_date: Mapped[date]
+    stage: Mapped[str] = mapped_column(Text, server_default="New")
+    is_sample: Mapped[bool] = mapped_column(server_default=false())
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class EnquiryEvent(Base):
+    """One stage change. The first has no `from_stage`, and rows are only ever added."""
+
+    __tablename__ = "enquiry_events"
+    __table_args__ = (Index("ix_enquiry_events_enquiry", "enquiry_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    enquiry_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enquiries.id", ondelete="CASCADE"))
+    changed_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    from_stage: Mapped[str | None] = mapped_column(Text)
+    to_stage: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
