@@ -11,7 +11,7 @@ import { NeedsAttention } from '@/features/dashboard/NeedsAttention'
 import { RankTable, type OpenJobs } from '@/features/dashboard/RankTable'
 import { clearFilters, EXCEPTION_LABEL, FILTER_LABEL, readSelection, valueLabel } from '@/features/dashboard/selection'
 import { DatasetLabel } from '@/features/dataset/DatasetLabel'
-import { useDatasetId } from '@/features/dataset/useDataset'
+import { useDatasetId, withParams } from '@/features/dataset/useDataset'
 import { plural } from '@/lib/format'
 
 export function DashboardPage() {
@@ -35,8 +35,16 @@ export function DashboardPage() {
 
 function Figures({ batchId }: { batchId: string }) {
   const [params, setParams] = useSearchParams()
-  const [drill, setDrill] = useState<Drill | null>(null)
   const selection = readSelection(params)
+  // Home links straight to a list, such as ?jobs=no_customer
+  const [drill, setDrill] = useState<Drill | null>(() => {
+    const key = params.get('jobs') as ExceptionKey | null
+    return key && key in EXCEPTION_LABEL ? { title: EXCEPTION_LABEL[key], within: selection, exception: key } : null
+  })
+  const closeDrill = () => {
+    setDrill(null)
+    if (params.has('jobs')) setParams(withParams(params, { jobs: null }), { replace: true })
+  }
   const query = useQuery(dashboardQuery(batchId, selection))
   const clear = <Button onClick={() => setParams(clearFilters(params))}>Clear filters</Button>
 
@@ -70,7 +78,7 @@ function Figures({ batchId }: { batchId: string }) {
           <Panels data={data} onOpen={openJobs} onOpenException={openException} />
         )}
       </div>
-      {drill && <JobsDrawer batchId={data.batch.id} drill={drill} onClose={() => setDrill(null)} />}
+      {drill && <JobsDrawer batchId={data.batch.id} drill={drill} onClose={closeDrill} />}
     </>
   )
 }

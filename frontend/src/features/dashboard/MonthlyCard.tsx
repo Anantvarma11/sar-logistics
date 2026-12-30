@@ -9,14 +9,30 @@ import { valueLabel } from './selection'
 // The chart library is only downloaded when a chart is shown.
 const MonthlyChart = lazy(() => import('./MonthlyChart'))
 
-export function MonthlyCard({ months, onOpen }: { months: Ranking; onOpen: OpenJobs }) {
-  const rows = months.blank ? [...months.rows, months.blank] : months.rows
+export function MonthlyCard(props: { months: Ranking; onOpen: OpenJobs }) {
   return (
     <Card className="min-w-0 py-3">
       <h2 className="font-semibold">Revenue and gross profit by month</h2>
+      <MonthlyFigures {...props} />
+    </Card>
+  )
+}
+
+interface MonthlyFiguresProps {
+  months: Ranking
+  /** Without it, the months in the table are plain text. */
+  onOpen?: OpenJobs
+  compact?: boolean
+}
+
+/** The charts, and the same figures as a table for anyone who can't use a chart. */
+export function MonthlyFigures({ months, onOpen, compact }: MonthlyFiguresProps) {
+  const rows = months.blank ? [...months.rows, months.blank] : months.rows
+  return (
+    <>
       {months.rows.length > 0 && (
         <Suspense fallback={<Loading label="Loading the chart" />}>
-          <MonthlyChart rows={months.rows} />
+          <MonthlyChart rows={months.rows} compact={compact} />
         </Suspense>
       )}
       {months.blank && (
@@ -41,13 +57,17 @@ export function MonthlyCard({ months, onOpen }: { months: Ranking; onOpen: OpenJ
               {rows.map((row) => (
                 <tr key={row.key}>
                   <Td className="whitespace-nowrap">
-                    <button
-                      type="button"
-                      className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                      onClick={() => onOpen('month', row.key)}
-                    >
-                      {valueLabel('month', row.key)}
-                    </button>
+                    {onOpen ? (
+                      <button
+                        type="button"
+                        className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                        onClick={() => onOpen('month', row.key)}
+                      >
+                        {valueLabel('month', row.key)}
+                      </button>
+                    ) : (
+                      valueLabel('month', row.key)
+                    )}
                   </Td>
                   <Td numeric>{formatCount(row.jobs)}</Td>
                   <Td numeric>{formatRupees(row.revenue_paise)}</Td>
@@ -59,6 +79,6 @@ export function MonthlyCard({ months, onOpen }: { months: Ranking; onOpen: OpenJ
           </Table>
         </div>
       </details>
-    </Card>
+    </>
   )
 }

@@ -9,14 +9,14 @@ const MEASURES = [
 ] as const
 
 /** Two charts, each with its own title and scale, so neither needs a colour key to be read. */
-export default function MonthlyChart({ rows }: { rows: Group[] }) {
+export default function MonthlyChart({ rows, compact }: { rows: Group[]; compact?: boolean }) {
   const tick = { fill: 'var(--muted)', fontSize: 11 }
   return (
-    <div className="mt-2 grid gap-x-6 gap-y-2 lg:grid-cols-2">
+    <div className={`mt-2 grid gap-x-6 gap-y-2 ${compact ? 'sm:grid-cols-2' : 'lg:grid-cols-2'}`}>
       {MEASURES.map(({ key, title }) => (
         <figure key={key} className="min-w-0">
           <figcaption className="text-xs font-medium text-muted">{title}</figcaption>
-          <div className="h-44">
+          <div className={compact ? 'h-32' : 'h-44'}>
             <ResponsiveContainer>
               <BarChart data={rows} syncId="months" margin={{ top: 6, right: 4, bottom: 0, left: 0 }} title={`${title} by month`}>
                 <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -29,7 +29,7 @@ export default function MonthlyChart({ rows }: { rows: Group[] }) {
                   tickLine={false}
                   axisLine={false}
                 />
-                <YAxis width={72} tickCount={4} tickFormatter={formatAxis} tick={tick} tickLine={false} axisLine={false} />
+                <YAxis width={compact ? 56 : 72} tickCount={4} tickFormatter={formatAxis} tick={tick} tickLine={false} axisLine={false} />
                 <ReferenceLine y={0} stroke="var(--field)" />
                 <Tooltip cursor={{ fill: 'var(--subtle)', stroke: 'none' }} content={<MonthTooltip />} isAnimationActive={false} />
                 <Bar dataKey={key} fill="var(--chart)" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />

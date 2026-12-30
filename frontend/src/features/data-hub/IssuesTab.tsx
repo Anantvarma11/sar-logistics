@@ -47,10 +47,17 @@ export function IssuesTab({ report }: { report: QualityReport }) {
   )
 }
 
+/** A link to one rule lands on that rule, not at the top of a long list. */
+const showOnce = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest' })
+
 function Issue({ group, startsOpen }: { group: IssueGroup; startsOpen: boolean }) {
   const [params] = useSearchParams()
   return (
-    <details open={startsOpen} className="group rounded-lg border border-line bg-card">
+    <details
+      open={startsOpen}
+      ref={startsOpen ? showOnce : undefined}
+      className="group rounded-lg border border-line bg-card"
+    >
       <summary className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-4">
         <span aria-hidden className="text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none">
           ›

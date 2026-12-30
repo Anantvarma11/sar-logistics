@@ -20,7 +20,9 @@ export function CrmPage() {
     ...enquiriesQuery({ ...(view && { view }), ...(stage && { stage }) }),
     placeholderData: keepPreviousData,
   })
-  const change = (changes: Record<string, string | null>) => setParams(withParams(params, changes))
+  // Closing the form replaces its address, so that Back doesn't open it again.
+  const change = (changes: Record<string, string | null>) =>
+    setParams(withParams(params, changes), { replace: changes.new === null })
   return (
     <>
       <PageHeader title="CRM" />
@@ -36,6 +38,7 @@ export function CrmPage() {
               view={view}
               stage={stage}
               asPipeline={params.get('layout') === 'pipeline'}
+              isAdding={params.has('new')}
               change={change}
             />
             {params.get('enquiry') && (
@@ -53,11 +56,12 @@ interface EnquiriesProps {
   view?: string
   stage?: string
   asPipeline: boolean
+  isAdding: boolean
   change: (changes: Record<string, string | null>) => void
 }
 
-function Enquiries({ data, view, stage, asPipeline, change }: EnquiriesProps) {
-  const [isAdding, setAdding] = useState(false)
+function Enquiries({ data, view, stage, asPipeline, isAdding, change }: EnquiriesProps) {
+  const closeForm = () => change({ new: null })
   const [notice, setNotice] = useState('')
   const samples = useAddSamples()
   const { counts, enquiries } = data
@@ -124,7 +128,7 @@ function Enquiries({ data, view, stage, asPipeline, change }: EnquiriesProps) {
         {(view || stage) && <Button onClick={() => change({ view: null, stage: null })}>Show all</Button>}
         <span className="ml-auto flex flex-wrap gap-2">
           {counts.total > 0 && addSamples}
-          <Button variant="primary" onClick={() => setAdding(true)}>
+          <Button variant="primary" onClick={() => change({ new: '1' })}>
             Add enquiry
           </Button>
         </span>
@@ -159,12 +163,12 @@ function Enquiries({ data, view, stage, asPipeline, change }: EnquiriesProps) {
       )}
 
       {isAdding && (
-        <Drawer title="Add enquiry" subtitle="It starts in the New stage" onClose={() => setAdding(false)}>
+        <Drawer title="Add enquiry" subtitle="It starts in the New stage" onClose={closeForm}>
           <EnquiryFields
             today={data.today}
-            onCancel={() => setAdding(false)}
+            onCancel={closeForm}
             onSaved={(saved) => {
-              setAdding(false)
+              closeForm()
               setNotice(`${saved.customer} was added.`)
             }}
           />

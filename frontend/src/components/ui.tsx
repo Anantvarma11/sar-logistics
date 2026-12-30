@@ -2,18 +2,17 @@ import type { ComponentProps, ReactNode } from 'react'
 
 type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary'; compact?: boolean }
 
+const LOOK = {
+  primary: 'bg-accent text-on-accent hover:opacity-90',
+  secondary: 'border border-line bg-card text-ink hover:bg-subtle',
+}
+
+/** The look of a button, also for links that start an action. */
+export const linkButton = (variant: 'primary' | 'secondary', compact = false) =>
+  `inline-flex items-center justify-center gap-2 rounded-md font-medium disabled:opacity-60 ${compact ? 'min-h-7 px-2 py-0.5 text-xs' : 'min-h-9 px-3.5 py-1.5'} ${LOOK[variant]}`
+
 export function Button({ variant = 'secondary', compact, className = '', type = 'button', ...props }: ButtonProps) {
-  const look =
-    variant === 'primary'
-      ? 'bg-accent text-on-accent hover:opacity-90'
-      : 'border border-line bg-card text-ink hover:bg-subtle'
-  return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium disabled:opacity-60 ${compact ? 'min-h-7 px-2 py-0.5 text-xs' : 'min-h-9 px-3.5 py-1.5'} ${look} ${className}`}
-      {...props}
-    />
-  )
+  return <button type={type} className={`${linkButton(variant, compact)} ${className}`} {...props} />
 }
 
 export function Card({ className = '', ...props }: ComponentProps<'section'>) {

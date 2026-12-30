@@ -73,7 +73,7 @@ function MappingForm({ file, preview, onSheet }: MappingFormProps) {
   const process = useMutation({
     mutationFn: processFile,
     onSuccess: async ({ batch, reused }) => {
-      await queryClient.invalidateQueries({ queryKey: ['batches'] })
+      await Promise.all(['batches', 'home'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
       const notice = reused
         ? 'This file was already processed with the same choices, so the earlier result is shown.'
         : 'Your file was processed.'
