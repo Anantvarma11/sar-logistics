@@ -4,9 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { recordsQuery, type QualityReport, type RecordPage, type RowStatus } from '@/api/batches'
 import { QueryView } from '@/components/QueryView'
 import { Button, EmptyState } from '@/components/ui'
-import { Table, Td, Th } from '@/components/table'
+import { Pages, Table, Td, Th } from '@/components/table'
 import { withParams } from '@/features/dataset/useDataset'
-import { formatCount } from '@/lib/format'
 import { cellText, ROW_STATUS, RuleTag, StatusTag } from './labels'
 
 const SORTABLE = new Set(['job_date', 'revenue_paise', 'gp_paise'])
@@ -100,7 +99,12 @@ export function RecordsTab({ report }: { report: QualityReport }) {
           ) : (
             <>
               <RecordTable page={page} sort={params.get('sort')} onSort={(sort) => change({ sort })} />
-              <Pages page={page} onChange={(number) => change({ page: String(number) })} />
+              <Pages
+                page={page.page}
+                pageSize={page.page_size}
+                total={page.total_rows}
+                onChange={(number) => change({ page: String(number) })}
+              />
             </>
           )
         }
@@ -178,25 +182,5 @@ function RecordTable({ page, sort, onSort }: RecordTableProps) {
         })}
       </tbody>
     </Table>
-  )
-}
-
-function Pages({ page, onChange }: { page: RecordPage; onChange: (page: number) => void }) {
-  const first = (page.page - 1) * page.page_size + 1
-  const last = Math.min(page.page * page.page_size, page.total_rows)
-  return (
-    <nav aria-label="Pages" className="flex items-center justify-between">
-      <p className="text-muted">
-        Rows {formatCount(first)} to {formatCount(last)} of {formatCount(page.total_rows)}
-      </p>
-      <div className="flex gap-2">
-        <Button disabled={page.page === 1} onClick={() => onChange(page.page - 1)}>
-          Previous
-        </Button>
-        <Button disabled={last >= page.total_rows} onClick={() => onChange(page.page + 1)}>
-          Next
-        </Button>
-      </div>
-    </nav>
   )
 }
