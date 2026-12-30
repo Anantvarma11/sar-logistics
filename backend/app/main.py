@@ -10,10 +10,13 @@ from app.api import (
     enquiries,
     health,
     home,
+    notices,
     org,
     profile,
     projects,
     requests,
+    reviews,
+    security,
     support,
 )
 from app.auth.dependencies import require_user
@@ -45,6 +48,9 @@ def create_app() -> FastAPI:
     private.include_router(auth.router)
     private.include_router(access.router)
     private.include_router(requests.router)
+    private.include_router(reviews.router)
+    private.include_router(security.router)
+    private.include_router(notices.router)
     private.include_router(profile.router)
     private.include_router(support.router)
     private.include_router(org.router)

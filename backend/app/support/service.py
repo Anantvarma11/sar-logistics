@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, aliased
 from app.audit import record
 from app.core.errors import AppError
 from app.models import SupportMessage, SupportRequest, User
+from app.notices import holders, notify
 from app.support.schemas import (
     SupportDetail,
     SupportInput,
@@ -38,6 +39,20 @@ def find_request(
 def about(request: SupportRequest) -> tuple[str, uuid.UUID, str]:
     """The subject and messages can hold anything, so the audit history gets neither."""
     return ("support_request", request.id, f"Support request ({request.category})")
+
+
+def tell_the_others(
+    db: Session, actor: User, request: SupportRequest, what: str, now: datetime
+) -> None:
+    """The requester hears from the office, and the office from the requester."""
+    link = f"/settings/support?request={request.id}"
+    if actor.id != request.requester_user_id:
+        text = f"Your support request {what}."
+        return notify(db, [request.requester_user_id], "my_support", text, link, now)
+    answering = request.assigned_to_user_id
+    office = {answering} if answering in holders(db, MANAGE) else holders(db, MANAGE)
+    text = f"{actor.display_name}'s support request {what}."
+    return notify(db, office, "support_to_answer", text, link, now, actor=actor)
 
 
 def query_rows():
@@ -111,6 +126,7 @@ def create_request(db: Session, user: User, form: SupportInput, now: datetime) -
     db.flush()
     add_message(db, user, request.id, form.description, now)
     record(db, user, "support.created", about(request), now)
+    tell_the_others(db, user, request, "is new", now)
     db.commit()
     return request
 
@@ -135,6 +151,7 @@ def reply(
         raise AppError(409, "support_request_changed", message, {"status": "resolved"})
     add_message(db, user, request_id, body, now)
     record(db, user, "support.replied", about(request), now)
+    tell_the_others(db, user, request, "has a new message", now)
     db.commit()
 
 
@@ -160,6 +177,7 @@ def move(
         message = f"This request is {WORDS[request.status]}, so it can't become {WORDS[new]}."
         raise AppError(409, "support_request_changed", message, {"status": request.status})
     record(db, user, f"support.{new}", about(request), now, {"from": old, "to": new})
+    tell_the_others(db, user, request, f"is {WORDS[new]}", now)
     return request
 
 

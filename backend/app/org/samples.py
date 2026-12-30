@@ -11,6 +11,7 @@ from app.auth.passwords import generate_password, hash_password
 from app.core.errors import AppError
 from app.models import (
     AccessRequest,
+    AccessReviewItem,
     BusinessUnit,
     Project,
     ProjectAccess,
@@ -33,7 +34,8 @@ def find_samples(db: Session, model) -> list[uuid.UUID]:
 
 def add_samples(db: Session, now: datetime) -> None:
     """Real creation times, and no invented decisions, sign-ins or activity."""
-    if any(find_samples(db, model) for model in (User, Team, BusinessUnit)):
+    here = select(User.id).where(User.is_sample, User.is_active)
+    if db.scalar(here.limit(1)) or find_samples(db, Team) or find_samples(db, BusinessUnit):
         raise AppError(409, "samples_exist", "The sample records are already there.")
     roles = dict(db.execute(select(Role.key, Role.id)).all())
     units = [
@@ -44,16 +46,18 @@ def add_samples(db: Session, now: datetime) -> None:
     db.flush()
     people = []
     for index, (name, role) in enumerate(PEOPLE):
-        user = User(
+        username = name.lower().replace(" ", ".")
+        # One that an access review mentions was kept, so it comes back into use.
+        user = db.scalar(select(User).where(User.username == username, User.is_sample)) or User(
             id=uuid.uuid4(),
-            username=name.lower().replace(" ", "."),
+            username=username,
             display_name=name,
             password_hash=hash_password(generate_password()),  # thrown away: nobody can sign in
             is_sample=True,
-            business_unit_id=units[index % 2].id,
             created_at=now,
             password_changed_at=now,
         )
+        user.is_active, user.business_unit_id = True, units[index % 2].id
         people.append(user)
         db.add(user)
         db.flush()
@@ -94,7 +98,8 @@ def add_samples(db: Session, now: datetime) -> None:
 def remove_samples(db: Session, now: datetime) -> str:
     """Removes only sample rows. Something real that pointed at one is kept without the link."""
     people, teams, units = (find_samples(db, model) for model in (User, Team, BusinessUnit))
-    if not (people or teams or units):
+    in_use = select(User.id).where(User.id.in_(people), User.is_active)
+    if not (teams or units or db.scalar(in_use.limit(1))):
         return "There are no sample records."
     db.execute(delete(AccessRequest).where(AccessRequest.requester_user_id.in_(people)))
     for model in (TeamMember, ProjectAccess):
@@ -105,9 +110,14 @@ def remove_samples(db: Session, now: datetime) -> str:
     for model in (Team, User):
         link = model.business_unit_id
         db.execute(update(model).where(link.in_(units)).values(business_unit_id=None))
-    db.execute(delete(User).where(User.id.in_(people)))
+    # A finished review must still name the people it was about, so those are only deactivated.
+    reviewed = select(AccessReviewItem.user_id)
+    db.execute(delete(User).where(User.id.in_(people), User.id.not_in(reviewed)))
+    db.execute(update(User).where(User.id.in_(people)).values(is_active=False))
     db.execute(delete(BusinessUnit).where(BusinessUnit.id.in_(units)))
     record(db, None, "samples.removed", TARGET, now)
     db.commit()
     left = db.scalar(select(func.count()).select_from(User).where(User.is_sample))
-    return f"Removed the sample records. {left} sample users are left."
+    if left:
+        return f"Removed the sample records. {left} users are in an access review, so they stay."
+    return "Removed the sample records."

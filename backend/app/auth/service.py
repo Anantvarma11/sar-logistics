@@ -11,6 +11,7 @@ from app.auth.passwords import hash_password, password_matches, password_problem
 from app.auth.sessions import revoke_user_sessions, start_session
 from app.core.errors import AppError
 from app.models import AuthSession, User
+from app.notices import tell_about_account
 
 
 def normalize_username(username: str) -> str:
@@ -88,5 +89,7 @@ def change_password(
     revoke_user_sessions(db, user, now)
     token = start_session(db, user, now)
     record(db, user, "auth.password_changed", about_user(user), now)
+    # Told about their own change as well, in case it was someone else at their computer.
+    tell_about_account(db, user, "Your password was changed.", now, actor=None)
     db.commit()
     return token

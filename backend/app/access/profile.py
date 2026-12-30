@@ -29,7 +29,7 @@ def get_profile(db: Session, session: AuthSession, now: datetime) -> Profile:
     user = session.user
     others = select(func.count()).select_from(AuthSession)
     others = others.where(
-        AuthSession.user_id == user.id, AuthSession.id != session.id, is_live(now)
+        AuthSession.user_id == user.id, AuthSession.id != session.id, is_live(db, now)
     )
     return Profile(
         username=user.username,

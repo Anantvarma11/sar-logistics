@@ -12,7 +12,7 @@ from app.access.users import roles_of
 from app.auth.dependencies import CurrentSession, CurrentUser
 from app.auth.login_limits import client_key
 from app.auth.service import change_password, log_in, log_out
-from app.auth.sessions import SESSION_LIFETIME
+from app.auth.sessions import LONGEST_SESSION
 from app.core.clock import Now
 from app.core.database import Db
 from app.core.settings import get_settings
@@ -67,7 +67,7 @@ def set_session_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         settings.session_cookie_name,
         token,
-        max_age=int(SESSION_LIFETIME.total_seconds()),
+        max_age=int(LONGEST_SESSION.total_seconds()),
         path="/",
         httponly=True,
         samesite="lax",

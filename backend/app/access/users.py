@@ -23,6 +23,7 @@ from app.auth.service import find_user, normalize_username
 from app.auth.sessions import revoke_user_sessions
 from app.core.errors import AppError
 from app.models import BusinessUnit, Role, RolePermission, User, UserRole
+from app.notices import tell_about_account
 
 
 def get_user(db: Session, user_id: uuid.UUID) -> User:
@@ -81,6 +82,9 @@ def change_roles(
     check_administrator_remains(db, administrators)
     changes = {"added": [r.name for r in added], "removed": [r.name for r in removed]}
     record(db, actor, "user.roles_changed", about_user(user), now, changes)
+    if user.created_at != now:  # a new account's first roles are no news to its owner
+        words = [f"{word} {', '.join(names)}" for word, names in changes.items() if names]
+        tell_about_account(db, user, f"Your roles changed: {'; '.join(words)}.", now, actor)
 
 
 def set_roles(
@@ -176,6 +180,8 @@ def set_active(
     check_administrator_remains(db, administrators)
     action = "user.reactivated" if is_active else "user.deactivated"
     record(db, actor, action, about_user(user), now)
+    word = "reactivated" if is_active else "deactivated"
+    tell_about_account(db, user, f"Your account was {word}.", now, actor)
     db.commit()
 
 
@@ -194,6 +200,7 @@ def reset_password(db: Session, actor: User, user_id: uuid.UUID, now: datetime) 
     user.must_change_password = not user.is_shared
     revoke_user_sessions(db, user, now)
     record(db, actor, "user.password_reset", about_user(user), now)
+    tell_about_account(db, user, "An administrator reset your password.", now, actor)
     db.commit()
     return password
 
@@ -205,6 +212,7 @@ def sign_out_everywhere(db: Session, actor: User, user_id: uuid.UUID, now: datet
     check_can_control(db, actor, user)
     ended = revoke_user_sessions(db, user, now)
     record(db, actor, "user.signed_out_everywhere", about_user(user), now, {"sessions": ended})
+    tell_about_account(db, user, "An administrator signed you out everywhere.", now, actor)
     db.commit()
     return ended
 

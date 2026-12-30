@@ -82,6 +82,9 @@ def db(engine: Engine) -> Iterator[Session]:
                 " VALUES (1, 'SAR Group', now())"
             )
         )
+        limits = "INSERT INTO session_limits (id, idle_minutes, total_hours) VALUES (1, 120, 12)"
+        connection.execute(text(limits))
+        connection.execute(text("INSERT INTO sso_draft (id) VALUES (1)"))
     with Session(engine, expire_on_commit=False) as session:
         yield session
 

@@ -90,7 +90,7 @@ def user_detail(
         created_at=user.created_at,
         must_change_password=user.must_change_password,
         permissions=held_permissions(db, user.id),
-        active_sessions=db.scalar(sessions.where(AuthSession.user_id == user.id, is_live(now))),
+        active_sessions=db.scalar(sessions.where(AuthSession.user_id == user.id, is_live(db, now))),
         events=events_about(db, user.id, RECENT_EVENTS),
         contact_email=user.contact_email if can_manage or viewer.id == user.id else None,
         can_see_email=can_manage or viewer.id == user.id,

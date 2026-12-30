@@ -1,12 +1,11 @@
 """The list of issues that branches should fix in their own files, on screen and as a CSV."""
 
-import csv
-import io
 from collections import defaultdict
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.spreadsheet import to_csv
 from app.ingestion.mapping import FIELD_BY_NAME
 from app.models import DataIssue, RawRecord, Shipment, UploadBatch
 from app.reporting.schemas import Correction, CorrectionGroup, CorrectionList
@@ -59,12 +58,6 @@ def load_corrections(db: Session, batch: UploadBatch) -> CorrectionList:
     )
 
 
-def safe_cell(value: object) -> str:
-    """Stop a spreadsheet from running a value as a formula."""
-    text = "" if value is None else str(value)
-    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
-
-
 def corrections_csv(corrections: CorrectionList) -> str:
     headings = [
         "Zone code", "Zone", "Branch", "Job number", "Row in file", "Rule", "Issue", "Column",
@@ -82,9 +75,4 @@ def corrections_csv(corrections: CorrectionList) -> str:
     if not corrections.has_branch:
         for row in (headings, *rows):
             del row[2]
-    buffer = io.StringIO()
-    writer = csv.writer(buffer)
-    writer.writerow(headings)
-    writer.writerows([safe_cell(value) for value in row] for row in rows)
-    # The mark at the start tells Excel the file is UTF-8, so that ₹ displays correctly.
-    return "\ufeff" + buffer.getvalue()
+    return to_csv(headings, rows)

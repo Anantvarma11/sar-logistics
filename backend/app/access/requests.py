@@ -26,8 +26,10 @@ from app.access.users import change_roles, get_user, permissions_in, roles_of
 from app.audit import record
 from app.core.errors import AppError
 from app.models import AccessRequest, Project, Role, User
+from app.notices import holders, notify
 from app.org.projects import can_open, give_access
 
+PAGE = "/settings/access/requests"
 OPEN = ("pending", "in_progress")
 WORDS = {
     "pending": "Pending",
@@ -129,6 +131,9 @@ def request_access(
         message = "You already have an open request for this."
         raise AppError(409, "cannot_request", message) from exc
     record(db, user, "request.created", about(request), now, {"kind": request.kind})
+    text = f"{user.display_name} asks for the {request.target_name} {request.kind}."
+    deciders = holders(db, "requests.decide")
+    notify(db, deciders, "request_to_decide", text, PAGE, now, actor=user)
     db.commit()
     return request
 
@@ -203,6 +208,8 @@ def move(
         message = f"This request is {WORDS[request.status]}, so it can't become {WORDS[new]}."
         raise AppError(409, "request_changed", message, {"status": request.status})
     record(db, actor, f"request.{new}", about(request), now, {"from": old, "to": new})
+    text = f"Your request for the {request.target_name} {request.kind} is {WORDS[new]}."
+    notify(db, [request.requester_user_id], "my_request", text, f"{PAGE}?tab={new}", now)
     return request
 
 

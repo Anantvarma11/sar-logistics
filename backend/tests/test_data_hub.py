@@ -12,9 +12,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import pipeline
+from app.core.spreadsheet import safe_cell
 from app.ingestion.mapping import suggest_mapping
 from app.models import RawRecord, UploadBatch
-from app.reporting.corrections import safe_cell
 from app.validation.rules import RULES
 from tests.conftest import Account
 from tests.test_access import api_endpoints
