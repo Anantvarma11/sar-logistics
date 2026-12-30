@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from app.api import auth, batches, dashboard, enquiries, health, home
+from app.api import access, auth, batches, dashboard, enquiries, health, home
 from app.auth.dependencies import require_user
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     # Every other router belongs here, so a new endpoint is private unless someone exempts it.
     private = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
     private.include_router(auth.router)
+    private.include_router(access.router)
     private.include_router(batches.router)
     private.include_router(dashboard.router)
     private.include_router(enquiries.router)
