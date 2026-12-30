@@ -4,9 +4,9 @@ SAR Logistics: a dashboard, data quality report and enquiry tracker behind one l
 
 1. **Order:** correctness, then mandatory scope, then usability, then extras. Nothing optional until the
    submission is confirmed ready.
-2. **Gates:** at the end of each phase, run its gate, show the real commands and output, and stop until told
-   to continue. Never start a phase with a failing gate. Record evidence in `docs/VERIFICATION.md`.
-   Checks on the live URL are "deferred" until the first deployment, planned after Phase 2. Never mark them passed.
+2. **Gates:** at the end of each stage, run its gate and record the real commands and results in `docs/VERIFICATION.md`.
+   If the gate passes, continue to the next stage. If it can't pass, stop and ask. Checks on the live URL are "deferred".
+   Never mark them passed.
 3. **Honest reporting:** never say a test, deployment or check passed unless it ran in this session. Say what
    was skipped or failed.
 4. **Never invent data:** no made-up dates, statuses, branches, modes, currencies, exchange rates, margin
@@ -25,6 +25,21 @@ SAR Logistics: a dashboard, data quality report and enquiry tracker behind one l
 10. **Atlas Hotels** is a read-only reference for pipeline and API structure. Never modify it.
 11. **Keep it simple:** no queues, microservices, state libraries or abstractions that no requirement needs.
     Every file must be explainable on a 45-minute call.
+
+## Enterprise extension
+
+This is the approved exception to rule 1's "nothing optional".
+
+1. **Local only.** Don't deploy, upload, push, create a repo, or create or change any cloud resource. The earlier
+   deployment approval is withdrawn.
+2. **Clock.** Start no new stage after 11:15 AM IST on 31 December. All feature work stops at 12:00 noon.
+3. **Never break what works.** Every page and figure stays correct. Don't delete, skip or weaken a test. If a new
+   requirement changes what a test expects, update it and list it with the reason.
+4. **`main` is always ready to submit.** Work on `enterprise`. Fast-forward `main` only after a stage passes its gate.
+5. **No pretend features.** Every control works, is saved and is enforced, or it isn't there. Never show "Connected",
+   "Synced", "Email sent" or "Test successful" for something that didn't happen.
+6. **The server decides.** Hiding a button is only for convenience. Every permission is checked in the API.
+7. **Nothing external.** No calls to an identity provider, HR system, email service or help desk, not even as a test.
 
 ## Conventions
 

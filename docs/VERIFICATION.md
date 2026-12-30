@@ -125,3 +125,19 @@ The 12 skipped tests need the private workbook. They ran and passed where it is 
 - C1 to C4 on the live URL, including after closing and reopening the browser.
 - On the live URL, a signed-out request for `/api/enquiries` and `/api/home` returns 401.
 - Home figures on the live URL match its Data Hub, Dashboard and CRM pages.
+
+# Enterprise extension
+
+Work on the branch `enterprise`. Nothing is deployed, so every live check is still **deferred, not passed**.
+
+## E0: safe point
+
+31 December 2026, 04:10 IST, at the tag `phase4-accepted` (commit `f5ff00a`). These counts are the baseline.
+
+| Check | Result |
+|---|---|
+| Deployment state | None started: no project folder, no live settings file, no Git remote, nothing uploaded |
+| Local database backup | Saved outside Git, restored into a scratch database, and every table's row count matches |
+| Backend tests | 273 passed |
+| Frontend unit tests and types | 38 passed, no errors |
+| Browser tests | 23 passed |
