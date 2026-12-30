@@ -312,7 +312,7 @@ def test_one_user_cannot_see_or_change_anothers_enquiry(
         make_account("second").sign_in(other)
         body = other.get("/api/enquiries").json()
         assert body["enquiries"] == [] and body["counts"]["total"] == 0
-        assert other.get("/api/home").json()["crm"] == body["counts"]
+        assert other.get("/api/home").json()["crm"]["data"]["counts"] == body["counts"]
         path = f"/api/enquiries/{enquiry['id']}"
         for response in (
             other.get(path),
