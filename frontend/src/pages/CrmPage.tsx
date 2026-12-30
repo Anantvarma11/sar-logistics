@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { meQuery, useCan } from '@/api/auth'
 import { enquiriesQuery, FOLLOW_UPS, STAGES, useAddSamples, type EnquiryList } from '@/api/enquiries'
 import { Drawer } from '@/components/Drawer'
 import { QueryView } from '@/components/QueryView'
@@ -14,6 +15,7 @@ import { formatCount, formatDate, plural } from '@/lib/format'
 
 export function CrmPage() {
   const [params, setParams] = useSearchParams()
+  const { data: user } = useQuery(meQuery)
   const view = FOLLOW_UPS.find((name) => name === params.get('view'))
   const stage = STAGES.find((name) => name === params.get('stage'))
   const query = useQuery({
@@ -27,8 +29,10 @@ export function CrmPage() {
     <>
       <PageHeader title="CRM" />
       <p className="mb-4 text-muted">
-        Enquiries and their follow-ups. Enter test details only: reviewers share one account, so everyone who signs in
-        sees the same enquiries.
+        Enquiries and their follow-ups.{' '}
+        {user?.is_shared
+          ? 'Enter test details only: this account is shared, so everyone who uses it sees the same enquiries.'
+          : 'You see only the enquiries that you add.'}
       </p>
       <QueryView query={query}>
         {(data) => (
@@ -65,7 +69,8 @@ function Enquiries({ data, view, stage, asPipeline, isAdding, change }: Enquirie
   const [notice, setNotice] = useState('')
   const samples = useAddSamples()
   const { counts, enquiries } = data
-  const addSamples = counts.samples === 0 && (
+  const canEdit = useCan()('crm.edit')
+  const addSamples = canEdit && counts.samples === 0 && (
     <Button
       disabled={samples.isPending}
       onClick={() =>
@@ -128,9 +133,11 @@ function Enquiries({ data, view, stage, asPipeline, isAdding, change }: Enquirie
         {(view || stage) && <Button onClick={() => change({ view: null, stage: null })}>Show all</Button>}
         <span className="ml-auto flex flex-wrap gap-2">
           {counts.total > 0 && addSamples}
-          <Button variant="primary" onClick={() => change({ new: '1' })}>
-            Add enquiry
-          </Button>
+          {canEdit && (
+            <Button variant="primary" onClick={() => change({ new: '1' })}>
+              Add enquiry
+            </Button>
+          )}
         </span>
       </div>
       {samples.isError && (
@@ -162,7 +169,7 @@ function Enquiries({ data, view, stage, asPipeline, isAdding, change }: Enquirie
         </p>
       )}
 
-      {isAdding && (
+      {isAdding && canEdit && (
         <Drawer title="Add enquiry" subtitle="It starts in the New stage" onClose={closeForm}>
           <EnquiryFields
             today={data.today}

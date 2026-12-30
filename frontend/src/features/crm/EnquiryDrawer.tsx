@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useCan } from '@/api/auth'
 import { enquiryQuery, type EnquiryDetail } from '@/api/enquiries'
 import { Drawer } from '@/components/Drawer'
 import { QueryView } from '@/components/QueryView'
@@ -34,6 +35,7 @@ export function EnquiryDrawer({ id, today, onClose }: { id: string; today: strin
 
 function Details({ enquiry, onEdit }: { enquiry: EnquiryDetail; onEdit: () => void }) {
   const isOpen = enquiry.next_stages.length > 0
+  const canEdit = useCan()('crm.edit')
   const rows = [
     ['Contact', enquiry.contact],
     ['Mode', enquiry.mode],
@@ -63,9 +65,11 @@ function Details({ enquiry, onEdit }: { enquiry: EnquiryDetail; onEdit: () => vo
         {isOpen ? (
           <div className="flex flex-wrap items-start justify-between gap-2">
             <StageButtons enquiry={enquiry} />
-            <Button compact onClick={onEdit}>
-              Edit
-            </Button>
+            {canEdit && (
+              <Button compact onClick={onEdit}>
+                Edit
+              </Button>
+            )}
           </div>
         ) : (
           <p className="text-muted">This enquiry is closed, so it can't be edited or moved.</p>

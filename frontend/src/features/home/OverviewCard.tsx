@@ -5,7 +5,7 @@ import { MonthlyFigures } from '@/features/dashboard/MonthlyCard'
 import { formatCount, formatPercent, formatRupees, formatShort } from '@/lib/format'
 import { HomeCard } from './HomeCard'
 
-export function OverviewCard({ section, onRetry }: { section: Home['overview']; onRetry: () => void }) {
+export function OverviewCard({ section, onRetry }: { section: NonNullable<Home['overview']>; onRetry: () => void }) {
   return (
     <HomeCard
       title="Business overview"

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { useCan } from '@/api/auth'
 import { qualityQuery, type QualityReport } from '@/api/batches'
-import { EmptyState, ErrorMessage, Loading, PageHeader } from '@/components/ui'
+import { EmptyState, ErrorMessage, linkButton, Loading, PageHeader } from '@/components/ui'
 import { CorrectionsTab } from '@/features/data-hub/CorrectionsTab'
 import { HistoryTab } from '@/features/data-hub/HistoryTab'
 import { IssuesTab } from '@/features/data-hub/IssuesTab'
@@ -21,15 +22,15 @@ const TABS = [
 
 export function DataHubPage() {
   const batchId = useDatasetId()
+  const can = useCan()
   return (
     <>
       <PageHeader title="Data Hub">
-        <Link
-          to="/data-hub/upload"
-          className="inline-flex min-h-9 items-center rounded-md bg-accent px-3.5 py-1.5 font-medium text-on-accent hover:opacity-90"
-        >
-          Upload a file
-        </Link>
+        {can('data.upload') && (
+          <Link to="/data-hub/upload" className={linkButton('primary')}>
+            Upload a file
+          </Link>
+        )}
       </PageHeader>
       {batchId ? (
         <Dataset batchId={batchId} />

@@ -1,5 +1,6 @@
 import { Link, type RouteObject } from 'react-router'
 import { EmptyState } from '@/components/ui'
+import { Needs } from '@/features/auth/Needs'
 import { RequireUser } from '@/features/auth/RequireUser'
 import { AppLayout } from '@/layout/AppLayout'
 import { CrmPage } from '@/pages/CrmPage'
@@ -20,10 +21,38 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'data-hub', element: <DataHubPage /> },
-          { path: 'data-hub/upload', element: <UploadPage /> },
-          { path: 'dashboard', element: <DashboardPage /> },
-          { path: 'crm', element: <CrmPage /> },
+          {
+            path: 'data-hub',
+            element: (
+              <Needs permission="data.view" to="see the Data Hub">
+                <DataHubPage />
+              </Needs>
+            ),
+          },
+          {
+            path: 'data-hub/upload',
+            element: (
+              <Needs permission="data.upload" to="upload files">
+                <UploadPage />
+              </Needs>
+            ),
+          },
+          {
+            path: 'dashboard',
+            element: (
+              <Needs permission="dashboard.view" to="see the Dashboard">
+                <DashboardPage />
+              </Needs>
+            ),
+          },
+          {
+            path: 'crm',
+            element: (
+              <Needs permission="crm.view" to="see enquiries">
+                <CrmPage />
+              </Needs>
+            ),
+          },
           { path: 'settings', element: <SettingsPage /> },
           {
             path: '*',

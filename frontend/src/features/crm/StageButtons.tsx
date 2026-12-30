@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useCan } from '@/api/auth'
 import { useEnquiryRefresh, useMoveEnquiry, type Enquiry, type Stage } from '@/api/enquiries'
 import { Button } from '@/components/ui'
 
@@ -7,7 +8,9 @@ export function StageButtons({ enquiry }: { enquiry: Enquiry }) {
   const move = useMoveEnquiry(enquiry)
   const refresh = useEnquiryRefresh()
   const [asking, setAsking] = useState<Stage | null>(null)
+  const canEdit = useCan()('crm.edit')
   if (enquiry.next_stages.length === 0) return <span className="text-muted">Closed</span>
+  if (!canEdit) return <span className="text-muted">View only</span>
   return (
     <div className="space-y-1.5">
       <div className="flex gap-1.5">

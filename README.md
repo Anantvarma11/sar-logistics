@@ -16,7 +16,8 @@ cp .env.example backend/.env
 cd backend
 uv sync
 uv run alembic upgrade head
-uv run python -m app.cli create-user --username reviewer      # asks for a password, 16 characters or more
+uv run python -m app.cli create-user --username reviewer --role reviewer --shared   # asks for a password
+uv run python -m app.cli create-user --username admin --role administrator          # 8 characters or more
 uv run python -m app.cli import-file ../data/fixtures/workbook_fixture.xlsx
 uv run uvicorn main:app --port 8000
 ```
@@ -70,10 +71,11 @@ Postgres.
 
 ### Who can see an enquiry today
 
-There is one reviewer account, and everyone who reviews this project shares it. Each enquiry stores the account that created
-it, and every query filters by the signed-in account, so a second account could not read or change the first one's enquiries.
-That is tested. But people who share the reviewer account see the same enquiries, and "Owner" is only a text field. **It
-doesn't control who can see anything.**
+Each enquiry stores the account that created it, and every query filters by the signed-in account. So each person with their
+own account sees only their own enquiries, and gets "not found" for anyone else's. That is tested.
+
+SAR's reviewers share one account, so they see the same enquiries. "Owner" is only a text field. **It doesn't control who
+can see anything.**
 
 ### What I would use in production
 
@@ -83,15 +85,27 @@ suits a relational database. A spreadsheet or the browser's own storage could no
 
 **Each salesperson sees only their own enquiries:**
 
-1. Everyone gets their own account through SAR's company sign-in, so joining and leaving is handled in one place.
-2. "Owner" becomes a link to that person's account instead of text, so an enquiry can be handed over.
-3. The API filters by owner on the server. A salesperson reads their own enquiries, a zonal head reads their zone's, and an
-   administrator reads all of them.
-4. Postgres row-level security repeats the same rule inside the database, so a mistake in one query can't show someone
-   else's enquiries.
+1. **Built:** each person has their own account and roles, and the server filters enquiries by the account that added them.
+2. **Not built:** accounts come from SAR's company sign-in, so joining and leaving is handled in one place.
+3. **Not built:** "Owner" becomes a link to that person's account instead of text, so an enquiry can be handed over.
+4. **Not built:** a zonal head reads their zone's enquiries, and a sales director reads all of them. Today nobody can read
+   someone else's, not even an administrator.
+5. **Not built:** Postgres row-level security repeats the same rule inside the database, so a mistake in one query can't
+   show someone else's enquiries.
 
-**None of these four steps is built.** There are no individual salesperson accounts, roles, company sign-in or row-level
-security in this version.
+## Accounts and permissions
+
+This goes beyond the brief. Every API route declares the permission it needs, and the server reads the user's permissions
+from Postgres on each request, so a change applies at once. A test calls every route as every role.
+
+- **Roles:** Administrator, Manager, Analyst, Salesperson and Reviewer. Someone with several roles has all their permissions.
+- **Shared accounts**, like the reviewer's, can never hold an administrative permission or change their own password, so one
+  reviewer can't lock the others out.
+- **Nobody can gain access by themselves:** you can't change your own roles, give a permission you don't have, or control the
+  account of someone who can do more than you. One active Administrator always remains.
+- **Audit history:** sign-ins and changes are saved in the same transaction as the change. A database trigger refuses to
+  change or delete them.
+- **Passwords** have at least 8 characters and can't be a very common one.
 
 ## Data quality
 

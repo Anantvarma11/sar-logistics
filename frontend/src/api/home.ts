@@ -37,13 +37,14 @@ export interface CrmSnapshot {
 /** Each part of Home reports for itself, so one that fails doesn't take the others with it. */
 export type Section<T> = { status: 'ready'; data: T } | { status: 'empty' | 'error'; data: null }
 
+/** A section is null when the user has no permission for what it shows. */
 export interface Home {
-  dataset: Section<BatchSummary>
-  kpis: Section<{ kpis: Kpis; rows_received: number; quality_score_pct: number | null }>
-  attention: Section<Attention>
-  crm: Section<CrmSnapshot>
-  overview: Section<{ by_month: Ranking; by_zone: Ranking }>
-  activity: Section<BatchSummary[]>
+  dataset: Section<BatchSummary> | null
+  kpis: Section<{ kpis: Kpis; rows_received: number; quality_score_pct: number | null }> | null
+  attention: Section<Attention> | null
+  crm: Section<CrmSnapshot> | null
+  overview: Section<{ by_month: Ranking; by_zone: Ranking }> | null
+  activity: Section<BatchSummary[]> | null
 }
 
 export const homeQuery = queryOptions({ queryKey: ['home'], queryFn: () => api<Home>('/home') })

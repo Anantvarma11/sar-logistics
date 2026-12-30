@@ -13,7 +13,7 @@ interface Item {
   to: string
 }
 
-function kpiItems(section: Home['kpis']): Item[] {
+function kpiItems(section: NonNullable<Home['kpis']>): Item[] {
   if (section.status !== 'ready')
     return ['Revenue', 'Gross profit', 'Margin', 'Total shipments', 'Data quality'].map((label) => ({
       label,
@@ -53,7 +53,7 @@ function kpiItems(section: Home['kpis']): Item[] {
   ]
 }
 
-export function KpiRow({ section, onRetry }: { section: Home['kpis']; onRetry: () => void }) {
+export function KpiRow({ section, onRetry }: { section: NonNullable<Home['kpis']>; onRetry: () => void }) {
   if (section.status === 'error')
     return (
       <div className="mb-3 rounded-lg border border-line bg-card p-3">

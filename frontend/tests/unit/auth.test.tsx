@@ -17,6 +17,16 @@ function reply(status: number, body?: unknown) {
 }
 const signedOut = () => reply(401, { error: { code: 'not_signed_in', message: 'Please sign in.' } })
 
+const account = {
+  username: 'tester',
+  display_name: 'Test User',
+  roles: [{ id: '1', name: 'Reviewer' }],
+  permissions: ['data.view', 'dashboard.view', 'crm.view'],
+  is_shared: false,
+  must_change_password: false,
+  default_batch_id: null,
+}
+
 function open(path: string, answer: (url: string) => Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(answer))
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -41,7 +51,7 @@ test('shows nothing private while the session is being checked', () => {
 test('a signed-out visitor signs in and returns to the page they asked for', async () => {
   const user = userEvent.setup()
   const { router } = open('/dashboard?zone=North', (url) =>
-    url.endsWith('/login') ? reply(200, { display_name: 'Test User', default_batch_id: null }) : signedOut(),
+    url.endsWith('/login') ? reply(200, account) : signedOut(),
   )
   await user.type(await screen.findByLabelText('Username'), 'tester')
   expect(screen.queryByText('Your session has ended')).toBeNull()
@@ -60,7 +70,7 @@ test('a wrong login shows the message and stays on the page', async () => {
 
 test('an ended session clears cached data and explains why', async () => {
   let valid = true
-  const { client } = open('/dashboard', () => (valid ? reply(200, { display_name: 'Test User', default_batch_id: null }) : signedOut()))
+  const { client } = open('/dashboard', () => (valid ? reply(200, account) : signedOut()))
   await screen.findByRole('heading', { name: 'Dashboard' })
   client.setQueryData(['private'], 'figures')
   valid = false
@@ -74,4 +84,16 @@ test('a server failure is not treated as signed out', async () => {
   const { router } = open('/dashboard', () => reply(400, { error: { code: 'x', message: 'Try later.' } }))
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Try later.'))
   expect(router.state.location.pathname).toBe('/dashboard')
+})
+
+test('a temporary password has to be changed before anything else is shown', async () => {
+  open('/dashboard', (url) => (url.endsWith('/me') ? reply(200, { ...account, must_change_password: true }) : signedOut()))
+  expect(await screen.findByRole('heading', { name: 'Choose your own password' })).toBeTruthy()
+  expect(screen.queryByRole('navigation')).toBeNull()
+
+  await userEvent.type(screen.getByLabelText('Current password'), 'temporary')
+  await userEvent.type(screen.getByLabelText('New password'), 'my-own-password')
+  await userEvent.type(screen.getByLabelText('Repeat the new password'), 'something-else')
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+  expect(screen.getByRole('alert').textContent).toContain("don't match")
 })

@@ -22,7 +22,7 @@ const LINE: Record<Exclude<AttentionItem['kind'], 'question'>, { label: string; 
   corrections: { label: 'Corrections to send to branches', to: '/data-hub?tab=corrections' },
 }
 
-export function AttentionCard({ section, onRetry }: { section: Home['attention']; onRetry: () => void }) {
+export function AttentionCard({ section, onRetry }: { section: NonNullable<Home['attention']>; onRetry: () => void }) {
   return (
     <HomeCard title="Needs attention" section={section} onRetry={onRetry}>
       {(attention) => <Lines attention={attention} />}

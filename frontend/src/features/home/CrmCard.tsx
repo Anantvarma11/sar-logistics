@@ -7,7 +7,7 @@ import { HomeCard } from './HomeCard'
 
 const COLOUR: Record<Stage, string> = { New: 'bg-chart/50', Quoted: 'bg-chart', Won: 'bg-good', Lost: 'bg-field' }
 
-export function CrmCard({ section, onRetry }: { section: Home['crm']; onRetry: () => void }) {
+export function CrmCard({ section, onRetry }: { section: NonNullable<Home['crm']>; onRetry: () => void }) {
   return (
     <HomeCard title="CRM snapshot" link={{ to: '/crm', label: 'Open CRM' }} section={section} onRetry={onRetry}>
       {(crm) =>

@@ -159,3 +159,24 @@ Work on the branch `enterprise`. Nothing is deployed, so every live check is sti
 - `tests/test_home.py` and `tests/e2e/home.spec.ts`: the three large blocks are gone. The tests now compare each new section
   with the same source pages.
 - `tests/test_crm.py`: one line reads the CRM counts from their new place in the Home answer. What it checks is the same.
+
+## E2: roles, permissions, audit history and passwords
+
+31 December 2026, 05:05 IST.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 320 passed |
+| Every route as every role and as a signed-out visitor, from tables written by hand | Passed, part of the 320 |
+| The six rules, two administrators removing each other at once (6 rounds each for roles and deactivation), audit rollback in both directions, the trigger, the password rule, and a permission removed during a session | Passed, part of the 320 |
+| Migration up, down and up again on a copy of the local database | No lost rows. The existing account became Reviewer |
+| Frontend unit tests and types | 39 passed, no errors |
+| Browser tests | 30 passed |
+
+**Older tests changed, and why**
+
+- `tests/test_login.py`: the signed-in answer now includes roles and permissions, and the shortest password is 8 characters
+  instead of 16. The specification changed both.
+- `tests/conftest.py`, `tests/e2e_server.py`: test accounts now have a role. The browser tests' accounts are shared reviewer
+  accounts, like the real one.
+- `tests/unit/auth.test.tsx`: the pretend account has the new fields.

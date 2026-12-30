@@ -3,7 +3,7 @@ import type { Home } from '@/api/home'
 import { formatCount, formatTime } from '@/lib/format'
 import { HomeCard } from './HomeCard'
 
-export function ActivityCard({ section, onRetry }: { section: Home['activity']; onRetry: () => void }) {
+export function ActivityCard({ section, onRetry }: { section: NonNullable<Home['activity']>; onRetry: () => void }) {
   return (
     <HomeCard
       title="Recent data activity"
