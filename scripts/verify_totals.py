@@ -5,17 +5,27 @@ app agree to the paisa, a mistake would have to have been made twice, in two dif
 
     python scripts/verify_totals.py                          the private workbook
     python scripts/verify_totals.py FILE.xlsx EXPECTED.json  any workbook with the same layout
+    python scripts/verify_totals.py --api http://localhost:8000   also what the running app answers
+
+--api signs in and compares the dashboard of the shared dataset. The username and password come from
+SAR_USERNAME and SAR_PASSWORD, or are asked for. They are never command arguments, which others can see.
 
 Exits with 1 and names each figure that differs.
 """
 
+import argparse
+import getpass
 import json
+import os
 import re
-import sys
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from http.cookiejar import CookieJar
 from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 import openpyxl
 
@@ -71,6 +81,7 @@ def calculate(rows: list[dict]) -> dict:
             "city": city.capitalize(),
             "zone_code": code,
             "salesperson": row["Sales Rep"] or "__unassigned__",
+            "has_customer": row["Customer Name"] is not None,
             "month": to_date(row["Shipment Date"], month_first).strftime("%Y-%m"),
             "shipment_type": row["Shipment Type"],
             "trade_lane": row["Tradelane"],
@@ -128,6 +139,11 @@ def calculate(rows: list[dict]) -> dict:
             "duplicates": len(copies),
             "arrived_clean": clean_rows,
         },
+        "exceptions": {
+            "negative_margin": sum(j["revenue"] < j["cost"] for j in jobs),
+            "no_salesperson": sum(j["salesperson"] == "__unassigned__" for j in jobs),
+            "no_customer": sum(not j["has_customer"] for j in jobs),
+        },
         "_filter": lambda city, kind: summary(
             [j for j in jobs if (j["city"], j["shipment_type"]) == (city, kind)]
         ),
@@ -147,39 +163,124 @@ def flatten(value, name: str) -> dict[str, object]:
     return {k: v for key, item in items for k, v in flatten(item, f"{name} > {key}").items()}
 
 
+def compare(section: str, wanted, found) -> tuple[int, int]:
+    """Print the result, and return how many figures were compared and how many differ."""
+    wanted, found = flatten(wanted, section), flatten(found, section)
+    names = wanted | found
+    wrong = [name for name in names if wanted.get(name) != found.get(name)]
+    print(f"{'DIFFERENT' if wrong else 'ok':<10}{section}: {len(names)} figures")
+    for name in wrong:
+        print(f"  {name}: expected {wanted.get(name)}, got {found.get(name)}")
+    return len(names), len(wrong)
+
+
+class Api:
+    """Signs in like a browser and reads the shared dataset."""
+
+    def __init__(self, url: str) -> None:
+        parts = urlsplit(url)
+        if parts.scheme != "https" and parts.hostname not in ("localhost", "127.0.0.1"):
+            raise SystemExit("Use https, so that the password is not sent in the clear.")
+        self.url = f"{parts.scheme}://{parts.netloc}/api"
+        self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
+        username = os.environ.get("SAR_USERNAME") or input("Username: ")
+        password = os.environ.get("SAR_PASSWORD") or getpass.getpass("Password: ")
+        user = self.call("/auth/login", {"username": username, "password": password})
+        self.batch_id = user["default_batch_id"]
+        if self.batch_id is None:
+            raise SystemExit("The app has no shared dataset yet.")
+
+    def call(self, path: str, body: dict | None = None):
+        data = None if body is None else json.dumps(body).encode()
+        request = Request(self.url + path, data, {"Content-Type": "application/json"})
+        try:
+            with self.opener.open(request, timeout=60) as response:
+                return json.loads(response.read() or "null")
+        except HTTPError as error:
+            raise SystemExit(f"{path.split('?')[0]} answered {error.code}.") from None
+        except URLError as error:
+            raise SystemExit(f"Can't reach {self.url}: {error.reason}") from None
+
+    def read(self, path: str, **filters: str) -> dict:
+        return self.call(f"{path}?{urlencode({'batch_id': self.batch_id, **filters})}")
+
+
+def money(row: dict) -> list[int]:
+    return [row[name] for name in ("jobs", "revenue_paise", "cost_paise", "gp_paise")]
+
+
+def compare_api(api: Api, actual: dict, city_and_type: list[tuple[str, str]]):
+    """The dashboard against the figures this script worked out itself from the workbook."""
+    found = api.read("/dashboard")
+
+    def groups(ranking: dict) -> dict[str, list[int]]:
+        rows = ranking["rows"] + ([ranking["blank"]] if ranking["blank"] else [])
+        return {row["key"]: money(row) for row in rows if row["jobs"]}
+
+    yield compare("api total", actual["total"], money(found["kpis"]))
+    for section, ranking in (
+        ("city", "by_zone"),
+        ("salesperson", "by_salesperson"),
+        ("month", "by_month"),
+        ("trade_lane", "by_trade_lane"),
+    ):
+        yield compare(f"api {section}", actual[section], groups(found[ranking]))
+    codes = {code["key"]: money(code) for zone in found["by_zone"]["rows"] for code in zone["codes"]}
+    yield compare("api zone_code", actual["zone_code"], codes)
+    kinds = {k: money(api.read("/dashboard", shipment_type=k)["kpis"]) for k in actual["shipment_type"]}
+    yield compare("api shipment_type", actual["shipment_type"], kinds)
+    for city, kind in city_and_type:
+        jobs = api.read("/shipments", zone=city, shipment_type=kind)
+        yield compare(f"api jobs in {city}, {kind}", actual["_filter"](city, kind), money(jobs["totals"]))
+    checks = {item["key"]: item for item in found["exceptions"]}
+    counts = {key: checks[key]["count"] for key in actual["exceptions"]}
+    yield compare("api exceptions", actual["exceptions"], counts)
+    # The workbook has none of these columns, so an answer of 0 would be wrong.
+    statuses = {
+        "payment days": found["kpis"]["avg_payment_days"],
+        "branch": found["by_branch"],
+        "unpaid": checks["unpaid_over_60_days"],
+        "not invoiced": checks["delivered_no_invoice"],
+    }
+    yield compare(
+        "api unavailable",
+        dict.fromkeys(statuses, "unavailable"),
+        {name: item["status"] for name, item in statuses.items()},
+    )
+    api.call("/auth/logout", {})
+
+
 def main() -> int:
-    if len(sys.argv) == 3:
-        workbook, expected_path = Path(sys.argv[1]), Path(sys.argv[2])
-    elif len(sys.argv) == 1:
-        workbook, expected_path = next(PRIVATE.glob("*.xlsx"), None), PRIVATE / "expected_sar.json"
-        if workbook is None or not expected_path.exists():
-            raise SystemExit("The private workbook or its expected values are not on this machine.")
-    else:
-        raise SystemExit(__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("workbook", nargs="?", type=Path)
+    parser.add_argument("expected", nargs="?", type=Path)
+    parser.add_argument("--api", metavar="URL")
+    args = parser.parse_args()
+    if (args.workbook is None) != (args.expected is None):
+        parser.error("Give both a workbook and its expected values, or neither.")
+    workbook = args.workbook or next(PRIVATE.glob("*.xlsx"), None)
+    expected_path = args.expected or PRIVATE / "expected_sar.json"
+    if workbook is None or not expected_path.exists():
+        raise SystemExit("The private workbook or its expected values are not on this machine.")
 
     expected = json.loads(expected_path.read_text())
     actual = calculate(read_rows(workbook))
-    compared = differences = 0
+    results, city_and_type = [], []
     for section, wanted in expected.items():
         if section in ("columns", "issues", "negative_margin"):
             continue  # labels, and counts that the backend tests check
         if match := re.fullmatch(r"filter_check_city_(\w+)_and_type_(\w+)", section):
-            found = actual["_filter"](*match.groups())
+            city_and_type.append(match.groups())
+            results.append(compare(section, wanted, actual["_filter"](*match.groups())))
         else:
-            found = actual[section]
-        wanted_figures, found_figures = flatten(wanted, section), flatten(found, section)
-        wrong = [
-            name
-            for name in wanted_figures | found_figures
-            if wanted_figures.get(name) != found_figures.get(name)
-        ]
-        compared += len(wanted_figures | found_figures)
-        differences += len(wrong)
-        print(f"{'DIFFERENT' if wrong else 'ok':<10}{section}: {len(wanted_figures)} figures")
-        for name in wrong:
-            print(f"  {name}: expected {wanted_figures.get(name)}, got {found_figures.get(name)}")
-    print(f"{compared} figures compared, {differences} different")
-    return 1 if differences else 0
+            results.append(compare(section, wanted, actual[section]))
+    if args.api:
+        results.extend(compare_api(Api(args.api), actual, city_and_type))
+    compared, different = (sum(column) for column in zip(*results))
+    print(f"{compared} figures compared, {different} different")
+    return 1 if different else 0
 
 
 if __name__ == "__main__":
