@@ -164,3 +164,15 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **Prompt:** "You didn't build it, so trust nothing that says 'passed' … until you have checked it yourself. Try to prove the
   app wrong."
 - **Evidence:** `frontend/src/features/help/guides.ts` and the last test in `frontend/tests/e2e/dashboard.spec.ts`.
+
+### 12. A failed import printed the rows it was saving (31 December 2026)
+
+- **What the AI produced:** a command line that caught only the errors it expected. When the database connection was cut during
+  an import, Python printed the whole database error, including the values of the rows being saved. A failed migration did the
+  same. The website already logged only the kind of error.
+- **How it was noticed:** the AI cut the connection on purpose while rehearsing the deployment with fictional data. An existing test
+  checked that logs hold no cell values, but only for an import that works.
+- **Correction:** commands and migrations now name the kind of error and the line of code, and nothing else. New tests make
+  imports, uploads, migrations and logins fail in real processes, and search everything they print.
+- **Prompt:** "Then interrupt a migration and an import halfway. Confirm that each leaves a clean state or can be repeated safely."
+- **Evidence:** `backend/app/core/errors.py`, `backend/migrations/env.py` and `backend/tests/test_failures.py`.

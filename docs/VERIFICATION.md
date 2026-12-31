@@ -349,3 +349,36 @@ after a mouse click, and two lines in the README. Each change in the app has a t
 **Older tests changed:** one check was added to the layout test in `home.spec.ts`. Nothing was removed or weakened.
 
 **Not checked:** anything on a live address. Those checks are still **deferred, not passed**.
+
+## Preparing the deployment
+
+31 December 2026. The tests and totals ran at 08:30 IST on commit `c85ae68`. The rehearsal and the interruptions ran at 07:50 in a
+scratch clone, with fictional data and the same app code, before `uv.lock` was updated. All of it used throwaway Postgres
+containers on this computer.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 450 passed |
+| Frontend unit tests, types and production build | 43 passed, no errors |
+| Browser tests | 67 passed |
+| `python scripts/verify_totals.py` | 210 figures compared, 0 different |
+| The same with `--api`, as a shared reviewer, on a copy of the local database | 413 figures compared, 0 different |
+| `uv lock --check` | Passed. `certifi` is now a direct dependency, and no version changed |
+| Production settings against a Postgres with TLS | A trusted certificate with the right name connects. A wrong name, an unknown authority and no TLS are refused |
+| The full order on one empty database: check, migrations, two accounts, fictional import, samples, website | Passed. `verify_totals.py --api`: 301 figures compared, 0 different |
+| The same order on a database with one forgotten schema | Stopped at the check. No table was created |
+| Migration killed, and its connection cut, inside 0008 | No table left. The check was clear again and the repeat reached 0009 |
+| Import killed, stopped with Ctrl-C, and its connection cut, at the 50th of 100 jobs | No row left. The repeat loaded 100 jobs once, and another repeat reused them |
+| Row values, passwords and addresses in the output of failed imports, uploads, migrations and logins | None |
+| Files `.vercelignore` lets through, by Git's reading of the rules | 237, all from the repository. None of 17 planted private-looking files |
+
+**Found and fixed:** a failed import or migration printed the database's error, with the values of the rows being saved. The
+website didn't.
+
+**First rehearsal not counted:** its script went on after the check had said STOP. It was repeated with a script that stops at
+the first failure.
+
+**A test that passed by luck:** the one for a missing setting failed on a computer with a local `.env`, because that file supplied
+the setting. The test now ignores it. The app didn't change.
+
+**Not checked:** anything on Neon or Vercel. Live checks are still **deferred, not passed**.

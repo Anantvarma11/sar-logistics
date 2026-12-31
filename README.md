@@ -2,8 +2,10 @@
 
 A dashboard, a data quality report and an enquiry tracker for SAR's weekly sales and operations review.
 
-**Status:** everything described here works locally. Nothing is deployed yet, so there is no live URL. Sign-in details will be
-in the submission email, not here.
+**Live link:** added after deployment
+
+**Status:** everything described here works locally. Nothing is deployed yet. Sign-in details will be in the submission email,
+not here.
 
 | Home | Dashboard |
 |---|---|
@@ -174,6 +176,10 @@ two records that disagree are put on hold where Atlas would pick one. Its matchi
 - **Sessions** end after 2 hours without use and after 12 hours in any case. An administrator can only make that stricter.
 - **Uploads** can be opened only by the account that uploaded them.
 - **SAR's workbook, names and totals are not in this repository**, its history, its logs or the website's code.
+- **In production, every database connection checks the server's certificate and name.** The app, the migrations and the command line
+  refuse to run without that check, whatever the database address says.
+- **When something fails, only the kind of error and the line of code are logged.** The error's own text is left out, because Postgres
+  quotes whole rows in it.
 
 **Why the reviewer login is shared and mostly view-only.** SAR's reviewers get one login, so nobody has to wait for an account. They
 can use the Dashboard, Data Hub and CRM in full, and look at every settings page about the organization and access. They can't
@@ -207,10 +213,21 @@ cd frontend && npm test                                       # units
 cd frontend && npx playwright install chromium && npm run test:e2e    # complete flows in a browser
 ```
 
-Tests that need the private workbook are reported as skipped when it isn't there.
+Tests that need the private workbook are reported as skipped when it isn't there. The certificate tests start their own Postgres
+container for a few seconds, and are skipped without Docker, OpenSSL or the `postgres:16` image.
 `scripts/verify_totals.py` recalculates every total without using any of the app's code. With `--api <url>` it also signs
 in and compares what the running app answers.
 [docs/VERIFICATION.md](docs/VERIFICATION.md) records what was checked and when.
+
+## Deployment
+
+The plan: GitHub holds the code. Vercel imports this repository and runs the website and the API as two services under one
+address, as [vercel.json](vercel.json) describes. [.vercelignore](.vercelignore) lists the files they need and leaves out the
+rest. The database is Postgres on Neon.
+
+The live database is changed only by hand, from a trusted machine. `python -m app.preflight` looks at it in a read-only
+transaction and ends with `CLEAR TO MIGRATE` or `STOP`, and the migrations run only after the first. The database steps were
+rehearsed locally. Nothing has run on Vercel or Neon yet.
 
 ## Limitations
 

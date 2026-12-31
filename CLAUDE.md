@@ -30,8 +30,9 @@ SAR Logistics: a dashboard, data quality report and enquiry tracker behind one l
 
 This is the approved exception to rule 1's "nothing optional".
 
-1. **Local only.** Don't deploy, upload, push, create a repo, or create or change any cloud resource. The earlier
-   deployment approval is withdrawn.
+1. **Route to the live site:** GitHub first, then Vercel imports the repository, then Neon is migrated and filled. Each step
+   needs its own approval, and so does every push. Only `main` is ever pushed. Once Vercel is connected, a push to `main`
+   also deploys, so its approval has to cover both.
 2. **Clock.** Start no new stage after 11:15 AM IST on 31 December. All feature work stops at 12:00 noon.
 3. **Never break what works.** Every page and figure stays correct. Don't delete, skip or weaken a test. If a new
    requirement changes what a test expects, update it and list it with the reason.
