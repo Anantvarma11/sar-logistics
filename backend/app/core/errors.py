@@ -5,8 +5,10 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.exceptions import HTTPException
+
+UNIQUE_VIOLATION = "23505"  # Postgres's own code for a value that must be unique
 
 
 class AppError(Exception):
@@ -72,6 +74,15 @@ def register_error_handlers(app: FastAPI) -> None:
     async def on_unsavable_value(request: Request, exc: DataError) -> JSONResponse:
         # For example a NUL character, which Postgres can't store. The value isn't repeated.
         return error_response(request, 422, "invalid_request", "A value here can't be used.")
+
+    @app.exception_handler(IntegrityError)
+    async def on_equal_saves(request: Request, exc: IntegrityError) -> JSONResponse:
+        # Services check for a duplicate first. Two saves at the same moment both pass that check,
+        # and a unique index stops the second. Any other broken rule is a fault, so it stays a 500.
+        if getattr(exc.orig, "sqlstate", None) != UNIQUE_VIOLATION:
+            raise exc
+        message = "Someone saved the same thing at this moment. Look at the latest and try again."
+        return error_response(request, 409, "saved_at_the_same_time", message)
 
     @app.exception_handler(HTTPException)
     async def on_http_error(request: Request, exc: HTTPException) -> JSONResponse:
