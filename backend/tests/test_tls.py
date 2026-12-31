@@ -80,9 +80,10 @@ def test_production_does_not_start_without_the_check(
 
 
 def test_a_missing_setting_does_not_print_the_others(
-    use_production: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+    use_production: Callable[..., None], monkeypatch: pytest.MonkeyPatch, tmp_path
 ) -> None:
     use_production(PLAIN)
+    monkeypatch.chdir(tmp_path)  # so that a local .env can't supply the setting
     monkeypatch.delenv("APP_ORIGIN")
     with pytest.raises(ValidationError) as error:
         Settings()
