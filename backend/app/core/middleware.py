@@ -1,13 +1,12 @@
 """What happens around every request: ID, origin check, safe failures, headers and one log line."""
 
 import time
-import traceback
 import uuid
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 
-from app.core.errors import error_response
+from app.core.errors import describe_failure, error_response
 from app.core.logging import current_request_id, log_event
 from app.core.settings import get_settings
 
@@ -40,14 +39,7 @@ def register_middleware(app: FastAPI) -> None:
             try:
                 response = await call_next(request)
             except Exception as exc:
-                # Log where it failed, not the exception text: database errors include row values.
-                frame = traceback.extract_tb(exc.__traceback__)[-1]
-                log_event(
-                    "unhandled_error",
-                    request_id=request_id,
-                    error_type=type(exc).__name__,
-                    location=f"{frame.filename}:{frame.lineno}",
-                )
+                log_event("unhandled_error", request_id=request_id, **describe_failure(exc))
                 response = error_response(
                     request, 500, "internal_error", "Something went wrong. Please try again."
                 )

@@ -21,8 +21,8 @@ from app.auth.service import find_user, normalize_username
 from app.auth.sessions import revoke_user_sessions
 from app.core.clock import utc_now
 from app.core.database import get_engine
-from app.core.errors import AppError
-from app.core.logging import configure_logging
+from app.core.errors import AppError, describe_failure
+from app.core.logging import configure_logging, log_event
 from app.core.settings import get_settings
 from app.models import DataIssue, Role, User
 from app.org.projects import REVIEW_PROJECT_ID, get_project, give_access
@@ -186,14 +186,22 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     configure_logging()
 
-    # Say which database is about to change, without printing its address.
-    host = make_url(get_settings().database_url).host
-    print(f"Database: {'local' if host in ('localhost', '127.0.0.1') else 'REMOTE'}")
+    settings = get_settings()
     try:
+        # Say which database is about to change, without printing its address.
+        host = make_url(settings.database_url).host
+        print(f"Database: {'local' if host in ('localhost', '127.0.0.1') else 'REMOTE'}")
         with Session(get_engine()) as db:
             print(run(db, options))
     except (CommandError, AppError) as problem:
         print(getattr(problem, "message", problem), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Stopped before it finished.", file=sys.stderr)
+        return 130
+    except Exception as exc:
+        log_event("command_failed", **describe_failure(exc))
+        print("The command failed. The error's text is hidden: it can quote rows.", file=sys.stderr)
         return 1
     return 0
 

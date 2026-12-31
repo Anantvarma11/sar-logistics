@@ -19,7 +19,13 @@ class Base(DeclarativeBase):
 def make_engine(url: str) -> Engine:
     # The hosted database already pools connections, and serverless instances come and go. So the
     # app keeps no pool of its own, and doesn't use prepared statements, which a pooler can't share.
-    return create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
+    # An error's text would list the values being saved, so those are hidden.
+    return create_engine(
+        url,
+        poolclass=NullPool,
+        connect_args={"prepare_threshold": None},
+        hide_parameters=True,
+    )
 
 
 @lru_cache

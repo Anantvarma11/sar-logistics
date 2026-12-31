@@ -1,5 +1,7 @@
 """Every error leaves the API in the same shape, without internal details."""
 
+import traceback
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -9,6 +11,8 @@ from sqlalchemy.exc import DataError, IntegrityError
 from starlette.exceptions import HTTPException
 
 UNIQUE_VIOLATION = "23505"  # Postgres's own code for a value that must be unique
+BACKEND = Path(__file__).parents[2]
+OUR_CODE = (BACKEND / "app", BACKEND / "migrations")
 
 
 class AppError(Exception):
@@ -28,6 +32,20 @@ class AppError(Exception):
         self.message = message
         self.details = details or {}
         self.headers = headers
+
+
+def describe_failure(exc: Exception) -> dict[str, str]:
+    """What failed and where, without the error's text or a traceback.
+
+    Postgres quotes whole rows in its messages, and a failed login names the server.
+    """
+    frames = traceback.extract_tb(exc.__traceback__)
+    ours = [f for f in frames if any(Path(f.filename).is_relative_to(d) for d in OUR_CODE)]
+    path, line = (ours or frames)[-1][:2]
+    where = Path(path).relative_to(BACKEND) if ours else Path(path).name
+    code = getattr(getattr(exc, "orig", None), "sqlstate", None)
+    found = {"error_type": type(exc).__name__, "location": f"{where}:{line}"}
+    return found | {"sqlstate": code} if code else found
 
 
 def error_response(
