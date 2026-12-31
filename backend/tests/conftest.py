@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import certifi
 import pytest
 from dotenv import dotenv_values
 from sqlalchemy import Engine, make_url, select, text
@@ -48,9 +49,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.auth.passwords import hash_password  # noqa: E402
 from app.core.clock import utc_now  # noqa: E402
 from app.core.database import Base, get_engine  # noqa: E402
+from app.core.settings import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import ProjectAccess, Role, User, UserRole  # noqa: E402
 from app.org.projects import REVIEW_PROJECT_ID  # noqa: E402
+from tests.tls_postgres import TlsPostgres, tls_postgres  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -87,6 +90,35 @@ def db(engine: Engine) -> Iterator[Session]:
         connection.execute(text("INSERT INTO sso_draft (id) VALUES (1)"))
     with Session(engine, expire_on_commit=False) as session:
         yield session
+
+
+@pytest.fixture(scope="session")
+def tls_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TlsPostgres]:
+    with tls_postgres(tmp_path_factory.mktemp("tls")) as server:
+        yield server
+
+
+@pytest.fixture
+def use_production(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., None]]:
+    """Sets the production settings to these addresses, as the environment would."""
+
+    def use(address: str, direct: str | None = None) -> None:
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("APP_ORIGIN", "https://testserver")
+        monkeypatch.setenv("DATABASE_URL", address)
+        monkeypatch.setenv("DATABASE_URL_UNPOOLED", direct or address)
+        get_settings.cache_clear()
+        get_engine.cache_clear()
+
+    yield use
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+
+
+@pytest.fixture
+def trusted(tls_server: TlsPostgres, monkeypatch: pytest.MonkeyPatch) -> TlsPostgres:
+    monkeypatch.setattr(certifi, "where", lambda: tls_server.authority)
+    return tls_server
 
 
 @pytest.fixture
