@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { GUIDES } from '../../src/features/help/guides'
 import { formatCount, formatDate, formatRupees } from '../../src/lib/format'
 import { fixtures, lowestContrast, readExpected, signIn } from './helpers'
 
@@ -145,3 +146,24 @@ for (const theme of ['light', 'dark']) {
     expect(await bars.count()).toBe(2 * (await page.getByRole('region', { name: 'Months' }).locator('tbody tr').count()))
   })
 }
+
+test('job lists open in the three ways that the Help Center names', async ({ page }) => {
+  const [steps] = GUIDES.find(({ key }) => key === 'dashboard')!.parts
+  expect(steps!.text.at(-1)).toContain(
+    'select a name in a ranking, a month under "Show as a table", or a line under "Needs attention".',
+  )
+  await signIn(page, '/dashboard')
+  const jobs = page.getByRole('dialog')
+  const ways = [
+    page.getByRole('region', { name: 'Zone ranking' }).locator('tbody button').first(),
+    page.getByRole('region', { name: 'Months' }).getByRole('button').first(),
+    page.locator('main section').filter({ hasText: 'Needs attention' }).getByRole('button', { name: 'No salesperson' }),
+  ]
+  await page.getByText('Show as a table').click()
+  for (const way of ways) {
+    await way.click()
+    await expect(jobs.getByLabel('Total of these jobs')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(jobs).toBeHidden()
+  }
+})

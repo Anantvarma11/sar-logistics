@@ -58,7 +58,7 @@ export const GUIDES: Guide[] = [
         text: [
           'Choose one or more values in a filter, and every figure on the page follows. The address keeps your filters, so you can bookmark it.',
           'A filter without a matching column in the file is switched off and says why.',
-          'Select a job count, a month in the chart or a line under "Needs attention" to see the jobs behind it.',
+          'To see the jobs behind a figure, select a name in a ranking, a month under "Show as a table", or a line under "Needs attention".',
         ],
       },
       {
