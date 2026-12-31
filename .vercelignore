@@ -1,0 +1,30 @@
+# Upload nothing except what is let back in below.
+/*
+!/vercel.json
+!/backend
+/backend/*
+!/backend/main.py
+!/backend/pyproject.toml
+!/backend/uv.lock
+!/backend/app
+!/frontend
+/frontend/*
+!/frontend/index.html
+!/frontend/package.json
+!/frontend/package-lock.json
+!/frontend/tsconfig.json
+!/frontend/vite.config.ts
+!/frontend/public
+!/frontend/src
+
+# Never, not even inside the folders above.
+**/__pycache__
+**/.DS_Store
+**/.env*
+**/*.xlsx
+**/*.xls
+**/*.csv
+**/*.pdf
+**/*.dump
+**/*.pem
+**/*.key
