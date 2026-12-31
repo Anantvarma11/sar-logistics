@@ -115,7 +115,8 @@ The 12 skipped tests need the private workbook. They ran and passed where it is 
 
 # Enterprise extension
 
-Work on the branch `enterprise`. Nothing is deployed, so every live check is still **deferred, not passed**.
+Work on the branch `enterprise`. Nothing was deployed when this section was written, so every live check was **deferred, not
+passed**. What has run since is under [Live checks](#live-checks).
 
 ## E0: safe point
 
@@ -368,7 +369,17 @@ the first failure.
 **A test that passed by luck:** the one for a missing setting failed on a computer with a local `.env`, because that file supplied
 the setting. The test now ignores it. The app didn't change.
 
-**Not checked:** anything on Neon or Vercel. Live checks are still **deferred, not passed**.
+**Not checked when this was written:** anything on Neon or Vercel.
+
+**A fault in the tests, found later:** in a fresh clone that follows the README, `TEST_DATABASE_URL` is only in `backend/.env`. Two
+test files looked for it in the environment. The runs above had exported it, so they didn't show the fault. The app wasn't affected.
+
+| `uv run pytest` in a fresh clone, with the variable not exported and no private files | Time (IST) | Result |
+|---|---|---|
+| Commit `5925c30`, only `test_failures.py` and `test_tls.py` | 10:01 | 11 failed, 1 error, 17 passed |
+| Commit `1276510`, with the fix, the whole suite | 10:04 to 10:06 | 437 passed, 13 skipped because they need the private workbook |
+
+These two runs used the README's steps, except that the test database was on a throwaway Postgres container.
 
 ## Live checks
 

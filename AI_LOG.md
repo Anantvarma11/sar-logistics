@@ -3,6 +3,8 @@
 How AI was used to build this project, including where it was wrong. Claude Code wrote most of the code.
 Entries are added when something happens.
 
+Prompts 1 and 4 each point to a specification file. Claude drafted both files from my requirements and decisions.
+
 ## Prompts
 
 ### 1. Starting the build (31 December 2026)
@@ -15,6 +17,11 @@ out of this repository because it contains figures from the source workbook.
 ### 2. Asking for a full read of the source files (planning stage)
 
 > Read the entire assignment PDF and inspect every sheet in the Excel workbook, especially the raw-data sheet.
+
+From the same message:
+
+> Verify these observations yourself. Never fabricate missing data, KPIs or business rules. Explain how unavailable metrics will be
+> represented.
 
 The first look at the data had been a quick automatic pass. This prompt led to the second pass that found the issues
 described in mistake 2.
@@ -34,6 +41,12 @@ documented assumptions, and led to the "Left out of the totals" section of the D
 
 The file is the specification for the work under "Beyond the brief" in the README. It also set the limits: nothing leaves this
 computer, no page may pretend to be connected to something, and the main branch stays ready to submit after every stage.
+
+### 5. An audit before the deployment (31 December 2026)
+
+> I think we should first run an audit prompt. Then, if everything comes green, then we will proceed to The deployment process.
+
+This led to the audit that found mistake 11.
 
 ## Mistakes the AI made
 
@@ -176,3 +189,17 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
   imports, uploads, migrations and logins fail in real processes, and search everything they print.
 - **Prompt:** "Then interrupt a migration and an import halfway. Confirm that each leaves a clean state or can be repeated safely."
 - **Evidence:** `backend/app/core/errors.py`, `backend/migrations/env.py` and `backend/tests/test_failures.py`.
+
+### 13. New tests failed for anyone who followed the README (31 December 2026)
+
+- **What the AI produced:** two test files, written with the fix for mistake 12 and the certificate check, that read
+  `TEST_DATABASE_URL` from the environment. The README puts it only in `backend/.env`. The test setup read that file but didn't pass
+  the value on, so `uv run pytest` in a fresh clone gave 11 failures and 1 error.
+- **How it was noticed:** Claude, in a separate planning chat, followed the README on a fresh clone.
+- **Why earlier runs missed it:** to split the tests over several throwaway databases, Claude's scripts exported the variable for every
+  run. The last run that followed the README in a fresh clone was made before these two files existed, and it wasn't repeated.
+- **Correction:** the test setup now passes the value on. The whole suite was run again in a fresh clone, with the variable only in
+  `backend/.env`.
+- **Prompt:** "Test with a local Postgres that uses TLS: a trusted certificate with the right name connects, while the wrong name, an
+  untrusted certificate and no TLS all fail."
+- **Evidence:** `backend/tests/conftest.py`, and "Preparing the deployment" in `docs/VERIFICATION.md`.
