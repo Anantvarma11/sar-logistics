@@ -285,3 +285,40 @@ Two browser tests change what every account sees, so they run after the others, 
 - `conftest.py`: puts back the single rows for session limits and the SSO draft, as the migration does.
 
 Nothing from the "cut first" list was cut, and no page is left as "Planned".
+
+## E8: regression and handover
+
+31 December 2026, 05:37 IST. The app's code is the same as at the end of E7. E8 added a browser test, screenshots and documents.
+
+| Check | Result | At E0 |
+|---|---|---|
+| Backend tests, with the private workbook present | 399 passed | 273 |
+| Frontend unit tests and types | 40 passed, no errors | 38 |
+| Browser tests, run in a fresh clone | 65 passed | 23 |
+| Every route as every role and signed out | Passed, part of the 399 | |
+| Every page in `sweep.spec.ts`, as Administrator and as shared reviewer: keyboard, contrast and console errors in both themes at 1440 × 900, and phone width | Passed, part of the 65 | |
+| A1 to A9 on screen with the private workbook, as a shared reviewer | 58 of 58 checks passed | |
+| C1 to C4 and Home, in the same way | 36 of 36 checks passed | |
+| B1 to B4 and U1, in the same way | 28 of 28 checks passed | |
+| C5 | Read again in the README | |
+| `python scripts/verify_totals.py` | 210 figures compared, 0 different | |
+| The same with `--api`, as a shared reviewer | 413 figures compared, 0 different | |
+| The workbook's SHA-256 | Unchanged | |
+| A copy of the E0 backup upgraded to the newest version, signed in as the reviewer account already in it | 413 figures compared, 0 different | |
+| Empty database: all migrations, then `alembic check` | No differences between the models and the database | |
+| Fresh clone, following the README: both accounts, the fictional file, sample records added and removed, `npm ci`, build | Passed | |
+| Backend tests in the clone | 386 passed, 13 skipped because they need the private workbook | |
+| Mentions of connected, sync, email and test in the pages | Each one says it doesn't exist | |
+| Private data in all files and the full history | 0 matches | |
+
+**Different from the README in the clone:** it used the Postgres container that was already running, with a database of its
+own, because two containers can't share port 5433. `docker compose up` wasn't run again.
+
+**Found by the search:** three bytes inside a compressed screenshot happened to spell a private code. The picture showed only
+fictional data. It was compressed again without changing a pixel, and the search itself was left as it was.
+
+**Older tests changed since E0:** `conftest.py`, `e2e_server.py`, `test_crm.py`, `test_data_hub.py`, `test_home.py`,
+`test_login.py`, `helpers.ts`, `home.spec.ts` and `auth.test.tsx`. The reasons are under the stage that changed each one.
+One test was replaced: the browser test for the old Home blocks, by tests for the new sections. None is skipped.
+
+**Not checked:** anything on a live address. Those checks are still **deferred, not passed**.
