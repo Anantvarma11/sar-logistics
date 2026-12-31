@@ -53,7 +53,7 @@ def read_table(content: bytes, file_name: str, sheet: str | None = None) -> Tabl
     if len(frame) - 1 > MAX_ROWS:
         raise AppError(413, "too_many_rows", f"The file has more than {MAX_ROWS:,} rows.")
     if frame.shape[1] > MAX_COLUMNS:
-        raise AppError(422, "too_many_columns", f"The file has more than {MAX_COLUMNS} columns.")
+        raise _too_many_columns()
 
     records = [[to_cell(v, file_type) for v in row] for row in frame.itertuples(index=False)]
     if not records or all(cell["t"] == "blank" for cell in records[0]):
@@ -100,12 +100,28 @@ def _read_excel(content: bytes, sheet: str | None) -> tuple[str, list[str], pd.D
                 sheet = max(names, key=lambda name: _matching_fields(book, name))
             elif sheet not in names:
                 raise AppError(422, "unknown_sheet", "The workbook has no sheet with that name.")
+            _refuse_wide_sheet(book.book[sheet])
             return sheet, names, _parse_sheet(book, sheet, MAX_ROWS + 2)
     except AppError:
         raise
     except Exception:
         # A damaged workbook can fail anywhere inside the reader. The cause isn't shown.
         raise AppError(422, "unreadable_file", "The workbook could not be read.") from None
+
+
+def _refuse_wide_sheet(sheet: Any) -> None:
+    """One value in the last column makes Pandas build 16,384 columns for every row.
+
+    So a small file could keep the server busy for a minute. This stops at the first such row.
+    """
+    sheet.reset_dimensions()  # the size written in the file can be wrong
+    for row in sheet.iter_rows(max_row=MAX_ROWS + 2, values_only=True):
+        if any(value is not None for value in row[MAX_COLUMNS:]):
+            raise _too_many_columns()
+
+
+def _too_many_columns() -> AppError:
+    return AppError(422, "too_many_columns", f"The file has more than {MAX_COLUMNS} columns.")
 
 
 def _parse_sheet(book: pd.ExcelFile, sheet: str, rows: int) -> pd.DataFrame:

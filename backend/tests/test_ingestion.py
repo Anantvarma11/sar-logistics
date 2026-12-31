@@ -5,6 +5,7 @@ import pytest
 from openpyxl import Workbook
 
 from app.core.errors import AppError
+from app.ingestion import read
 from app.ingestion.mapping import (
     available_fields,
     check_mapping,
@@ -116,6 +117,33 @@ def test_repeated_and_blank_headings_lose_no_column() -> None:
 )
 def test_unusable_files_are_refused(content: bytes, name: str, code: str) -> None:
     assert error_code(lambda: read_table(content, name)) == code
+
+
+def test_a_sheet_that_is_too_wide_is_refused_before_it_is_read_in_full(monkeypatch) -> None:
+    """One value in the last column makes Pandas build 16,384 columns for every row."""
+    book = Workbook()
+    book.active.append(["Shipment ID"])
+    for row in range(2, 40):
+        book.active.cell(row, 16_384, 1)
+    buffer = io.BytesIO()
+    book.save(buffer)
+    rows_read = []
+    parse = read._parse_sheet
+    monkeypatch.setattr(
+        read, "_parse_sheet", lambda *args: rows_read.append(args[2]) or parse(*args)
+    )
+    assert error_code(lambda: read_table(buffer.getvalue(), "file.xlsx")) == "too_many_columns"
+    assert max(rows_read) == 1
+
+
+def test_empty_cells_beyond_the_limit_are_no_reason_to_refuse_a_file() -> None:
+    book = Workbook()
+    book.active.append(["Shipment ID"])
+    book.active.append(["S-1"])
+    book.active.cell(2, 150).number_format = "0.00"  # formatted, but empty
+    buffer = io.BytesIO()
+    book.save(buffer)
+    assert read_table(buffer.getvalue(), "file.xlsx").headings == ["Shipment ID"]
 
 
 def test_both_known_layouts_map_without_help() -> None:
