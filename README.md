@@ -160,7 +160,7 @@ result. The same file with the same choices is recognized and not processed twic
 rounded on the way. There are no background jobs, queues or caches, because nothing here needs them.
 
 **Taken from my earlier project [Atlas Hotels](https://github.com/Anantvarma11/atlas-hotels):** one entry point with named steps,
-raw records kept beside clean ones, queries kept out of the routes, and a request ID on every answer. **Changed for finance:** raw
+raw records kept beside clean ones, most queries kept out of the routes, and a request ID on every answer. **Changed for finance:** raw
 rows are saved before cleaning and not after, no row is dropped silently, amounts are never decimals with rounding errors, and
 two records that disagree are put on hold where Atlas would pick one. Its matching by similarity isn't used at all.
 
