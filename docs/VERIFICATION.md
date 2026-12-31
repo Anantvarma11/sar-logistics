@@ -20,10 +20,7 @@ Local checks on 31 December 2026, 01:38 IST, at commit `70a5f78`.
 
 Phase 0 closed on these local checks.
 
-**Deferred, not passed.** These were planned for the first deployment, before any SAR data was loaded online. Items that have run since are under [Live checks](#live-checks).
-
-- The reviewer can sign in and out on the live URL.
-- `/api/auth/me` returns 401 after logout on the live URL.
+**Deferred here, and run since.** These were planned for the first deployment, before any SAR data was loaded online. See [Live checks](#live-checks).
 
 ## Phase 1: pipeline and verification
 
@@ -114,7 +111,7 @@ The 12 skipped tests need the private workbook. They ran and passed where it is 
 **Deferred, not passed**, in addition to the lists above. Items that have run since are under [Live checks](#live-checks).
 
 - C1 to C4 on the live URL, apart from the samples and the one stage change that were tried there.
-- Home figures on the live URL match its Data Hub, Dashboard and CRM pages.
+- Home figures on the live URL match its Data Hub and CRM pages. The Dashboard has been compared.
 
 # Enterprise extension
 
@@ -384,8 +381,13 @@ was known when they were written, so some still say that nothing is deployed.
 |---|---|---|
 | Neon migrated, the reviewer and Administrator accounts created, and the SAR workbook imported | before 09:17 | Done |
 | `python scripts/verify_totals.py --api` against the live site | 09:17 | 413 figures compared, 0 different |
-| CRM samples added, one moved to Quoted, and still there after the browser was reopened | reported at 09:39 | Works |
-| A fictional CSV uploaded as Administrator | reported at 09:39 | Works |
+| `live_check.py`, a private script, signed in as the shared reviewer: one cookie, named `__Host-`, `Secure`, `HttpOnly`, `SameSite`, with `Path=/` and no `Domain` | 09:38 | Passed |
+| The same script: `/api/auth/me` is 200 signed in. After logout it is 401, with the old cookie and without one | 09:38 | Passed |
+| The same script: Home's key figures, rows, quality score, months, zones and problem counts equal the Dashboard's | 09:38 | Passed |
+| CRM samples added, one moved to Quoted, and still there after the browser was reopened | reported at 09:48 | Works |
+| The fictional `shipments_fixture.csv` uploaded as Administrator | reported at 09:48 | 162 rows, 155 usable jobs, revenue ₹3,33,38,875.64 and gross profit ₹75,84,571.90. All four equal `expected_shipments.json` |
+
+**Corrected:** the version of this record before this one listed the last two at 09:39, before they had really been done.
 
 **Run by script, signed out:**
 
@@ -411,9 +413,7 @@ request was refused in 2.7 seconds at 09:21, and it was refused again after the 
 
 **Still unchecked on the live site:**
 
-- The reviewer's session: the `__Host-` cookie and its flags, `/api/auth/me` while signed in, and logout followed by 401. A script
-  for this passed on a local copy in production mode, but no live result has been recorded.
-- Home's figures against the Dashboard, Data Hub and CRM pages. The same script covers the Dashboard.
+- Home's figures against the Data Hub and CRM pages.
 - The rest of C1 to C4, apart from the samples and the one stage change above.
 - The settings pages, roles, requests, reviews, support and notices, as any account.
 - Phone width, keyboard use and contrast. These passed locally only.
