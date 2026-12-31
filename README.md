@@ -24,8 +24,8 @@ cp .env.example backend/.env
 cd backend
 uv sync
 uv run alembic upgrade head
-uv run python -m app.cli create-user --username reviewer --role reviewer --shared   # asks for a password
-uv run python -m app.cli create-user --username admin --role administrator          # 8 characters or more
+uv run python -m app.cli create-user --username reviewer --role reviewer --shared   # asks for a password of 8 or more
+uv run python -m app.cli create-user --username admin --role administrator --display-name "SAR Administrator"
 uv run python -m app.cli import-file ../data/fixtures/workbook_fixture.xlsx
 uv run uvicorn main:app --port 8000
 ```
@@ -193,7 +193,7 @@ checked by the API, and hiding a button is only for convenience.
 - **Requests and reviews.** People can ask for a role or project, and someone else decides. An access review lists who has what, shows
   exactly what will change, and then removes it all together or not at all.
 - **Organization, business units and teams**, typed in by hand. The workbook's zones were not turned into business units.
-- **Security.** Session limits, and an audit history that the database refuses to change or delete.
+- **Security.** Session limits, and an audit history whose entries the database refuses to change or delete.
 - **Help, support requests and notices**, all inside the app.
 
 **Not connected:** company sign-in, email, SMS, an HR system or an outside help desk. No page claims otherwise, and nothing in the app
