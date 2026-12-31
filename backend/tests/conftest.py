@@ -27,6 +27,7 @@ def _choose_test_database() -> str:
         if app_url and _same_database(app_url, test_url):
             pytest.exit(f"TEST_DATABASE_URL must differ from {name}.", returncode=1)
     os.environ.update(
+        TEST_DATABASE_URL=test_url,  # some tests read it, and it may be only in .env
         DATABASE_URL=test_url,
         DATABASE_URL_UNPOOLED=test_url,
         APP_ENV="test",
