@@ -27,6 +27,14 @@ described in mistake 2.
 Claude had listed three choices the specification left open instead of making them quietly. This answer turned them into
 documented assumptions, and led to the "Left out of the totals" section of the Data Hub.
 
+### 4. Extending the app without deploying it (31 December 2026)
+
+> Read data/private/ENTERPRISE_PROMPT.md in full. Confirm Git ignores it, then follow it from section 12. My answers are in
+> the table at the top.
+
+The file is the specification for the work under "Beyond the brief" in the README. It also set the limits: nothing leaves this
+computer, no page may pretend to be connected to something, and the main branch stays ready to submit after every stage.
+
 ## Mistakes the AI made
 
 Mistakes 1 and 2 come from an automatic first pass that ran when the files were uploaded, before any prompt was written
