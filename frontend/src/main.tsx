@@ -17,6 +17,10 @@ const queryClient = createQueryClient((hadSession) => {
   void router.navigate(loginPath(pathname + search + hash, hadSession), { replace: true })
 })
 
+// A title that gets the focus after a click needs no ring. After a key press it does. See index.css.
+addEventListener('pointerdown', () => document.documentElement.setAttribute('data-pointer', ''))
+addEventListener('keydown', () => document.documentElement.removeAttribute('data-pointer'))
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

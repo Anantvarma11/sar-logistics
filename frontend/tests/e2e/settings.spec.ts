@@ -112,3 +112,20 @@ for (const theme of ['light', 'dark']) {
       await page.screenshot({ path: `${process.env.SCREENSHOTS}/settings-user-${theme}.png` })
   })
 }
+
+test('the page title shows a focus ring after the keyboard, and none after a mouse click', async ({ page }) => {
+  await signIn(page, '/settings/appearance')
+  const title = page.getByRole('heading', { level: 1 })
+  const ring = () => title.evaluate((e) => getComputedStyle(e).outlineStyle)
+  await page.getByRole('button', { name: 'Users & Access' }).click()
+  await page.keyboard.press('Tab') // to the first link, which is then clicked with the mouse
+  await page.getByRole('link', { name: 'Users', exact: true }).click()
+  await expect(title).toHaveText('Users')
+  await expect(title).toBeFocused()
+  expect(await ring()).toBe('none')
+  await page.getByRole('link', { name: 'Appearance' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(title).toHaveText('Appearance')
+  await expect(title).toBeFocused()
+  expect(await ring()).toBe('solid')
+})
