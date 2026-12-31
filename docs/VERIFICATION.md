@@ -352,7 +352,7 @@ after a mouse click, and two lines in the README. Each change in the app has a t
 
 ## Preparing the deployment
 
-31 December 2026. The tests and totals ran at 08:30 IST on commit `c85ae68`. The rehearsal and the interruptions ran at 07:50 in a
+31 December 2026. The tests and totals ran between 08:22 and 08:26 IST on commit `c85ae68`. The rehearsal and the interruptions ran at 07:50 in a
 scratch clone, with fictional data and the same app code, before `uv.lock` was updated. All of it used throwaway Postgres
 containers on this computer.
 
