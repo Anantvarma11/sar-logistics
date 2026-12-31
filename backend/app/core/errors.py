@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
 
@@ -66,6 +67,11 @@ def register_error_handlers(app: FastAPI) -> None:
             "Some values are missing or not valid.",
             {"fields": fields},
         )
+
+    @app.exception_handler(DataError)
+    async def on_unsavable_value(request: Request, exc: DataError) -> JSONResponse:
+        # For example a NUL character, which Postgres can't store. The value isn't repeated.
+        return error_response(request, 422, "invalid_request", "A value here can't be used.")
 
     @app.exception_handler(HTTPException)
     async def on_http_error(request: Request, exc: HTTPException) -> JSONResponse:
