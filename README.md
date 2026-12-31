@@ -2,10 +2,9 @@
 
 A dashboard, a data quality report and an enquiry tracker for SAR's weekly sales and operations review.
 
-**Live link:** added after deployment
+**Live link:** https://sar-logistics.vercel.app
 
-**Status:** everything described here works locally. Nothing is deployed yet. Sign-in details will be in the submission email,
-not here.
+**Status:** live since 31 December 2026, with SAR's workbook loaded. The sign-in details are in the submission email, not here.
 
 | Home | Dashboard |
 |---|---|
@@ -221,18 +220,17 @@ in and compares what the running app answers.
 
 ## Deployment
 
-The plan: GitHub holds the code. Vercel imports this repository and runs the website and the API as two services under one
-address, as [vercel.json](vercel.json) describes. [.vercelignore](.vercelignore) lists the files they need and leaves out the
-rest. The database is Postgres on Neon.
+GitHub holds the code. Vercel builds `main` and runs the website and the API as two services under one address, as
+[vercel.json](vercel.json) describes. [.vercelignore](.vercelignore) lists the files they need. The database is Postgres on Neon. The
+API's functions run in Singapore (`sin1`), which is a setting in Vercel and not in this repository.
 
 The live database is changed only by hand, from a trusted machine. `python -m app.preflight` looks at it in a read-only
-transaction and ends with `CLEAR TO MIGRATE` or `STOP`, and the migrations run only after the first. The database steps were
-rehearsed locally. Nothing has run on Vercel or Neon yet.
+transaction and ends with `CLEAR TO MIGRATE` or `STOP`, and the migrations run only after the first. What was checked on
+the live site, and what wasn't, is in [docs/VERIFICATION.md](docs/VERIFICATION.md#live-checks).
 
 ## Limitations
 
-- **Nothing is deployed yet.** The checks that need a live address are listed as deferred in
-  [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Some checks haven't run on the live site.** They are listed in [docs/VERIFICATION.md](docs/VERIFICATION.md#live-checks).
 - **No company sign-in, row-level security, email or HR sync.** Users are added by hand, and a temporary password has to be passed on
   by hand.
 - **"Owner" of an enquiry is text.** Enquiries can't be handed over, and nobody can read someone else's.
@@ -253,7 +251,7 @@ rehearsed locally. Nothing has run on Vercel or Neon yet.
 
 ## With another week
 
-1. Deploy it, run the deferred checks, and watch a zonal head read the Dashboard.
+1. Finish the remaining live checks, and watch a zonal head read the Dashboard.
 2. Get the answers above, and a file with the missing columns.
 3. Connect SAR's company sign-in, and retire the shared login.
 4. Link each enquiry to its owner's account, let zonal heads read their zone, and add row-level security in Postgres.

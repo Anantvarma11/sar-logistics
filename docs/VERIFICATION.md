@@ -20,14 +20,10 @@ Local checks on 31 December 2026, 01:38 IST, at commit `70a5f78`.
 
 Phase 0 closed on these local checks.
 
-**Deferred, not passed.** Nothing is deployed. These run at the first deployment, planned after Phase 2, before any
-SAR data is loaded online:
+**Deferred, not passed.** These were planned for the first deployment, before any SAR data was loaded online. Items that have run since are under [Live checks](#live-checks).
 
-- `/api/health` returns 200 on the live URL.
-- A private window sent to `/dashboard` reaches login.
 - The reviewer can sign in and out on the live URL.
 - `/api/auth/me` returns 401 after logout on the live URL.
-- The hosted client-address header can't be set by a visitor, so the login limit holds.
 
 ## Phase 1: pipeline and verification
 
@@ -63,11 +59,8 @@ Local checks on 31 December 2026, 02:37 IST, at commit `f49ecca`.
 | Private words in files and history | private search script | 0 matches |
 | Workbook SHA-256 | `shasum -a 256` | Unchanged |
 
-**Deferred, not passed**, in addition to the Phase 0 list:
-
-- Import the SAR workbook into the live database, only after every deferred login check has passed.
-- On the live URL, a signed-out request for its records, quality report and CSV returns 401.
-- Upload a file through the hosted app.
+**Deferred here, and run since:** the import into the live database, the signed-out requests for its records, quality report and
+CSV, and an upload through the hosted app. See [Live checks](#live-checks).
 
 ## Phase 3: Dashboard
 
@@ -92,10 +85,8 @@ Local checks on 31 December 2026, 03:07 IST, at commit `4688719`.
 The 11 skipped tests need the private workbook. They ran and passed where it is present. The fresh clone includes the Phase 2
 code, which had not been checked that way before.
 
-**Deferred, not passed**, in addition to the lists above:
-
-- `verify_totals.py --api` against the live URL.
-- On the live URL, a signed-out request for `/api/dashboard` and `/api/shipments` returns 401.
+**Deferred here, and run since:** `verify_totals.py --api` against the live URL, and the signed-out requests for `/api/dashboard`
+and `/api/shipments`. See [Live checks](#live-checks).
 
 ## Phase 4: CRM, and Home
 
@@ -120,10 +111,9 @@ Local checks on 31 December 2026, 03:31 IST, on the code at commit `d6ec9ee`.
 
 The 12 skipped tests need the private workbook. They ran and passed where it is present.
 
-**Deferred, not passed**, in addition to the lists above:
+**Deferred, not passed**, in addition to the lists above. Items that have run since are under [Live checks](#live-checks).
 
-- C1 to C4 on the live URL, including after closing and reopening the browser.
-- On the live URL, a signed-out request for `/api/enquiries` and `/api/home` returns 401.
+- C1 to C4 on the live URL, apart from the samples and the one stage change that were tried there.
 - Home figures on the live URL match its Data Hub, Dashboard and CRM pages.
 
 # Enterprise extension
@@ -382,3 +372,49 @@ the first failure.
 the setting. The test now ignores it. The app didn't change.
 
 **Not checked:** anything on Neon or Vercel. Live checks are still **deferred, not passed**.
+
+## Live checks
+
+31 December 2026, on https://sar-logistics.vercel.app, built by Vercel from `main` at `852b3d5`. The earlier sections describe what
+was known when they were written, so some still say that nothing is deployed.
+
+**Reported by Anant,** who did these on the live site:
+
+| Check | Time (IST) | Result |
+|---|---|---|
+| Neon migrated, the reviewer and Administrator accounts created, and the SAR workbook imported | before 09:17 | Done |
+| `python scripts/verify_totals.py --api` against the live site | 09:17 | 413 figures compared, 0 different |
+| CRM samples added, one moved to Quoted, and still there after the browser was reopened | reported at 09:39 | Works |
+| A fictional CSV uploaded as Administrator | reported at 09:39 | Works |
+
+**Run by script, signed out:**
+
+| Check | Time (IST) | Result |
+|---|---|---|
+| `/api/health` | 09:36 | 200 |
+| The other 34 GET routes, including records, the quality report, the CSV files, enquiries and Home | 09:36 | 401 from each |
+| `/`, `/login`, `/dashboard` and `/settings/users`, opened directly | 09:36 | The website, with the three security headers of `vercel.json` |
+| `/`, `/dashboard` and `/settings/users` in a signed-out browser | 09:40 | Each one ends at the login page |
+| A login sent from a foreign origin | 09:36 | 403 |
+| Six wrong logins for the made-up name `limit-check` | 09:36 | 401 five times, then refused with 429 |
+| The same with forged `x-forwarded-for`, `x-vercel-forwarded-for` and `x-real-ip` headers | 09:36 | Still 429 |
+| Where the API runs | 09:32 | Singapore (`sin1`) |
+| `/api/health`, ten times, one after another | 09:32 | Typical 262 ms, slowest 352 ms, none without an answer |
+
+**Failed at first, and fixed:** at 09:19 the API ran in Washington, D.C. (`iad1`), far from the database, and `/api/health` took 2.4 and
+then 2.1 seconds. The region was changed to Singapore in Vercel's settings and the site was deployed again. The code didn't change.
+
+**Not explained:** in that first run, one login attempt with a forged `x-forwarded-for` header got no answer within 60 seconds. The same
+request was refused in 2.7 seconds at 09:21, and it was refused again after the move to Singapore. The cause isn't known.
+
+**Not as planned:** the workbook was imported before the login checks, and not after them.
+
+**Still unchecked on the live site:**
+
+- The reviewer's session: the `__Host-` cookie and its flags, `/api/auth/me` while signed in, and logout followed by 401. A script
+  for this passed on a local copy in production mode, but no live result has been recorded.
+- Home's figures against the Dashboard, Data Hub and CRM pages. The same script covers the Dashboard.
+- The rest of C1 to C4, apart from the samples and the one stage change above.
+- The settings pages, roles, requests, reviews, support and notices, as any account.
+- Phone width, keyboard use and contrast. These passed locally only.
+- How the app behaves with several people at once, or when Neon has been idle for a long time.
