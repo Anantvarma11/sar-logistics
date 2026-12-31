@@ -322,3 +322,30 @@ fictional data. It was compressed again without changing a pixel, and the search
 One test was replaced: the browser test for the old Home blocks, by tests for the new sections. None is skipped.
 
 **Not checked:** anything on a live address. Those checks are still **deferred, not passed**.
+
+## Audit before the first deployment
+
+31 December 2026, 06:45 IST, on the code at commit `fe7e502`. The audit started from `454b13d` and used fresh clones, scratch
+databases and throwaway accounts.
+
+| Check | Result |
+|---|---|
+| Backend tests, with the private workbook present | 404 passed |
+| Backend tests in a fresh clone at `454b13d`, without private files | 386 passed, 13 skipped |
+| Frontend unit tests, types and production build | 43 passed, no errors |
+| Browser tests | 67 passed |
+| A second, separate script from the raw workbook, against the running API with 30 filter combinations | 417 comparisons, 0 different. After a change of one paisa, 34 were different |
+| Every route signed out, with a made-up token and as five roles | 614 calls. One differs from the plain table, as the rule for shared accounts asks |
+| Attempts to get past the access rules, unsafe input, and unusable files | 200 checks. One failed because of the local test server, and held in production mode |
+| Nine rules broken on purpose in scratch copies | A test failed each time |
+| The production build under the headers of `vercel.json`, on 10 pages | No console errors |
+| Private data in all files and the full history | 0 matches |
+| The workbook's SHA-256 | Unchanged |
+
+**Found and fixed:** a Help Center sentence that wasn't true, a character the database refuses, two equal saves at the same
+moment, a very wide sheet that kept the server busy, a double click that saved twice, the empty card on Home, the focus ring
+after a mouse click, and two lines in the README. Each change in the app has a test that failed before it.
+
+**Older tests changed:** one check was added to the layout test in `home.spec.ts`. Nothing was removed or weakened.
+
+**Not checked:** anything on a live address. Those checks are still **deferred, not passed**.

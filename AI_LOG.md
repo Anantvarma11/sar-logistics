@@ -152,3 +152,15 @@ by hand. Claude's project assistant wrote the instruction for that pass itself. 
 - **Correction:** only team and project events name a person, and a unit test now covers each kind of line.
 - **Prompt:** "Audit history for `access.view`: filters by person, action and date."
 - **Evidence:** `frontend/src/features/access/history.ts` and `frontend/tests/unit/history.test.ts`.
+
+### 11. The Help Center told people to click things that can't be clicked (31 December 2026)
+
+- **What the AI produced:** a guide that said "Select a job count, a month in the chart or a line under 'Needs attention' to
+  see the jobs behind it". Job counts are plain text, and so are the bars of the chart. The names in the rankings and the
+  months in the table are what opens a list.
+- **How it was noticed:** an audit before the first deployment compared every sentence of the guides with the running app.
+  The tests had passed, because they only checked that the guides open and that their links work.
+- **Correction:** the guide names the three ways that work, and a browser test now uses each of them.
+- **Prompt:** "You didn't build it, so trust nothing that says 'passed' … until you have checked it yourself. Try to prove the
+  app wrong."
+- **Evidence:** `frontend/src/features/help/guides.ts` and the last test in `frontend/tests/e2e/dashboard.spec.ts`.
