@@ -122,6 +122,13 @@ for (const theme of ['light', 'dark']) {
       if (width === 390) expect(b.y).toBeGreaterThan(a.y + a.height)
       else expect(b.y).toBe(a.y)
       if (width === 1440) expect(Math.max(a.y + a.height, b.y + b.height)).toBeLessThanOrEqual(900)
+      // A card with a short list may not stay as tall as a long one beside it.
+      for (const name of ['Business overview', 'Recent data activity']) {
+        const empty = await card(page, name).evaluate(
+          (e) => e.getBoundingClientRect().bottom - e.lastElementChild!.getBoundingClientRect().bottom,
+        )
+        expect(empty, `empty space in "${name}" at ${width}`).toBeLessThan(40)
+      }
     }
   })
 }

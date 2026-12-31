@@ -14,39 +14,43 @@ export function OverviewCard({ section, onRetry }: { section: NonNullable<Home['
       onRetry={onRetry}
     >
       {({ by_month, by_zone }) => (
-        <>
-          <MonthlyFigures months={by_month} compact />
-          <h3 className="mt-3 mb-1.5 text-xs font-medium text-muted">Top zones by revenue</h3>
-          <Table label="Top zones">
-            <thead>
-              <tr>
-                <Th>Zone</Th>
-                <Th numeric>Jobs</Th>
-                <Th numeric>Revenue</Th>
-                <Th numeric>GP %</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {by_zone.rows.map((zone) => (
-                <tr key={zone.key}>
-                  <Td>
-                    <Link
-                      to={`/dashboard?${new URLSearchParams({ zone: zone.key })}`}
-                      className="underline decoration-dotted underline-offset-4"
-                    >
-                      {zone.key}
-                    </Link>
-                  </Td>
-                  <Td numeric>{formatCount(zone.jobs)}</Td>
-                  <Td numeric title={formatRupees(zone.revenue_paise)}>
-                    {formatShort(zone.revenue_paise)}
-                  </Td>
-                  <Td numeric>{formatPercent(zone.gp_pct)}</Td>
+        <div className="grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div>
+            <MonthlyFigures months={by_month} compact />
+          </div>
+          <div>
+            <h3 className="mb-1.5 text-xs font-medium text-muted">Top zones by revenue</h3>
+            <Table label="Top zones">
+              <thead>
+                <tr>
+                  <Th>Zone</Th>
+                  <Th numeric>Jobs</Th>
+                  <Th numeric>Revenue</Th>
+                  <Th numeric>GP %</Th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </>
+              </thead>
+              <tbody>
+                {by_zone.rows.map((zone) => (
+                  <tr key={zone.key}>
+                    <Td>
+                      <Link
+                        to={`/dashboard?${new URLSearchParams({ zone: zone.key })}`}
+                        className="underline decoration-dotted underline-offset-4"
+                      >
+                        {zone.key}
+                      </Link>
+                    </Td>
+                    <Td numeric>{formatCount(zone.jobs)}</Td>
+                    <Td numeric title={formatRupees(zone.revenue_paise)}>
+                      {formatShort(zone.revenue_paise)}
+                    </Td>
+                    <Td numeric>{formatPercent(zone.gp_pct)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </div>
       )}
     </HomeCard>
   )

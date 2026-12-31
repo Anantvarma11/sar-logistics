@@ -43,6 +43,9 @@ export function HomePage() {
             <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               {home.attention && <AttentionCard section={home.attention} onRetry={retry} />}
               {home.crm && <CrmCard section={home.crm} onRetry={retry} />}
+            </div>
+            {/* Each has the full width, because a short list beside a tall card leaves an empty box. */}
+            <div className="mt-3 grid gap-3">
               {home.overview && <OverviewCard section={home.overview} onRetry={retry} />}
               {home.activity && <ActivityCard section={home.activity} onRetry={retry} />}
             </div>
